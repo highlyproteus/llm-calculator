@@ -1,0 +1,3 @@
+[submodule "vendor/whatmodel"]
+	path = vendor/whatmodel
+	url = https://github.com/jakemanger/whatmodel.git
