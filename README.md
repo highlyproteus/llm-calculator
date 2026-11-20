@@ -3,13 +3,16 @@
 Compare up to six language models benchmark by benchmark, see where each one wins, and find models that come
 close to a main model while running on your machine or fitting your budget.
 
-- **Pick a main model** (say Claude Opus 4.5) and up to five others. Every published benchmark any two of them share
-  is listed side by side, grouped by area (agent tasks, coding, chat & writing, math, vision & documents, web search),
-  with the best result in each row highlighted and each model's difference from the main one.
-- **Find alternatives.** Choose a machine (a Mac's unified memory, or a PC's RAM and graphics card memory), a budget,
-  an area and how many points below the main model you'll accept. You get every model that qualifies, the download
-  that runs on that machine and its memory, and the API price. One click adds it to the comparison.
-- **Share it.** The whole state lives in the URL.
+One page, top to bottom:
+
+- **Your setup.** Pick a machine (a Mac's unified memory, or a PC's RAM and graphics card memory) and a budget.
+- **Close to your main model.** Models scoring within ±N points of the main model's overall or per-area score that run
+  on that setup, ordered by score, price or download size. One click adds one to the comparison.
+- **Comparison.** The model cards are the column headers: the main model first, up to five others, and an "Add model"
+  slot that opens a searchable list of every model (filters: close to the main model, runs on your setup, open
+  weights). Rows show the overall score, benchmarks won, and each area's score; open an area to see every benchmark
+  behind it, with the best comparable result highlighted. Price, how it runs on your setup and memory close the table.
+- **Share it.** The whole state lives in the URL; the first model listed is the main one.
 
 ## Where the numbers come from
 

@@ -3,8 +3,8 @@ import { MAX_MODELS } from "./compare.ts";
 import { placements } from "./calculator.ts";
 import { parseState, stateQuery, type State } from "./url.ts";
 import type { IndexData, ResultRow } from "./types.ts";
-import { ModelPicker } from "./components/ModelPicker.tsx";
-import { Alternatives } from "./components/Alternatives.tsx";
+import { PickerDialog, type PickerRequest } from "./components/PickerDialog.tsx";
+import { SetupBar } from "./components/SetupBar.tsx";
 import { CompareTable } from "./components/CompareTable.tsx";
 
 export function App() {
@@ -44,35 +44,55 @@ function Workspace({ data }: { data: IndexData }) {
   }, [state.models, byId]);
 
   const selected = useMemo(() => state.models.map((id) => byId.get(id)!), [state.models, byId]);
-  const main = state.main ? byId.get(state.main) ?? null : null;
-  const placed = useMemo(() => placements(selected, state.machine, state.budget), [selected, state.machine, state.budget]);
+  const main = selected[0] ?? null;
+  const placed = useMemo(() => placements(selected, "overall", state.machine, state.budget), [selected, state.machine, state.budget]);
+  // How every model scores and runs on the current setup, for the model list.
+  const catalog = useMemo(() => placements(data.models, state.area, state.machine, state.budget), [data.models, state.area, state.machine, state.budget]);
+  const [picker, setPicker] = useState<PickerRequest | null>(null);
+  const full = state.models.length >= MAX_MODELS;
 
   const add = (id: string) => {
-    if (state.models.includes(id) || state.models.length >= MAX_MODELS) return;
-    update({ models: [...state.models, id], main: state.main ?? id });
+    if (state.models.includes(id) || full) return;
+    update({ models: [...state.models, id] });
   };
-  const remove = (id: string) => {
-    const models = state.models.filter((m) => m !== id);
-    update({ models, main: state.main === id ? (models[0] ?? null) : state.main });
-  };
+  const remove = (id: string) => update({ models: state.models.filter((m) => m !== id) });
+  const makeMain = (id: string) => update({ models: [id, ...state.models.filter((m) => m !== id)] });
+  // Choosing a different main model replaces the current one.
+  const replaceMain = (id: string) => update({ models: [id, ...state.models.slice(1).filter((m) => m !== id)] });
 
   return (
     <>
       <header className="site">
         <h1>LLM Calculator</h1>
         <p>
-          Pick a main model and up to {MAX_MODELS - 1} others to see every published benchmark side by side and where each one wins.
-          Then find models within reach of your main one that run on your machine or fit your budget.
+          Choose a main model, add up to {MAX_MODELS - 1} others, and see where each one wins on every published benchmark.
+          Set your machine and budget to find models close to your main one that you can actually run.
         </p>
       </header>
       <main>
-        <ModelPicker models={data.models} selected={selected} main={state.main} onAdd={add} onRemove={remove} onMain={(id) => update({ main: id })} />
-        <Alternatives
-          data={data} main={main} state={state} update={update}
-          selected={state.models} onAdd={add} full={state.models.length >= MAX_MODELS}
+        <SetupBar
+          data={data} state={state} update={update} main={main} full={full} onAdd={add}
+          onSeeAll={() => setPicker({ mode: "add", close: true, fits: state.machine.kind !== "any" || state.budget !== "any" })}
         />
-        <CompareTable data={data} selected={selected} main={state.main} results={results} placed={placed} state={state} update={update} />
+        <CompareTable
+          data={data} selected={selected} results={results} placed={placed} state={state} update={update}
+          onAdd={() => setPicker({ mode: "add" })} onChangeMain={() => setPicker({ mode: "main" })}
+          onMakeMain={makeMain} onRemove={remove}
+        />
       </main>
+      {picker && (
+        <PickerDialog
+          request={picker} data={data} catalog={catalog} state={state} update={update} main={main} selected={state.models}
+          onPick={(id) => {
+            if (picker.mode === "main") {
+              if (state.models.includes(id)) makeMain(id);
+              else replaceMain(id);
+              setPicker(null);
+            } else add(id);
+          }}
+          onClose={() => setPicker(null)}
+        />
+      )}
       <footer className="site">
         <p>
           Benchmark results, scores, prices and memory figures come from <a href="https://whatmodel.sh">whatmodel.sh</a> (

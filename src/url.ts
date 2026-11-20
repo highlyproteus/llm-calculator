@@ -3,12 +3,11 @@ import { MAX_MODELS } from "./compare.ts";
 import type { Budget, Machine } from "./calculator.ts";
 
 export type State = {
-  models: string[];
-  main: string | null; // the model the others are measured against
+  models: string[]; // the first is the main model, the one the others are measured against
   machine: Machine;
   budget: Budget;
-  area: string; // "overall" or an area id: what alternatives are ranked by
-  within: number; // alternatives may score this many points below the main model
+  area: string; // "overall" or an area id: what suggestions and the model list are scored on
+  within: number; // suggestions may score this many points below the main model
   coverage: "any" | "two" | "all"; // which benchmarks to list: any result, two or more models, every selected model
   independentOnly: boolean;
 };
@@ -20,8 +19,10 @@ const positive = (v: string | null) => (v !== null && Number(v) > 0 ? Number(v) 
 export function parseState(search: string, known: Set<string>): State {
   const q = new URLSearchParams(search);
   const listed = q.get("m")?.split(",").filter((id) => known.has(id));
-  const models = [...new Set(listed ?? DEFAULT_MODELS.filter((id) => known.has(id)))].slice(0, MAX_MODELS);
+  const unique = [...new Set(listed ?? DEFAULT_MODELS.filter((id) => known.has(id)))];
+  // Older links named the main model separately; it now leads the list.
   const main = q.get("main");
+  const models = (main && unique.includes(main) ? [main, ...unique.filter((id) => id !== main)] : unique).slice(0, MAX_MODELS);
 
   const ram = positive(q.get("ram")) ?? 32;
   const gpu = q.get("gpu");
@@ -38,7 +39,6 @@ export function parseState(search: string, known: Set<string>): State {
 
   return {
     models,
-    main: main && models.includes(main) ? main : (models[0] ?? null),
     machine,
     budget,
     area: q.get("area") ?? "overall",
@@ -51,7 +51,6 @@ export function parseState(search: string, known: Set<string>): State {
 export function stateQuery(s: State): string {
   const q = new URLSearchParams();
   q.set("m", s.models.join(","));
-  if (s.main) q.set("main", s.main);
   if (s.machine.kind !== "any") {
     q.set("gpu", s.machine.kind);
     q.set("ram", String(s.machine.ram));
