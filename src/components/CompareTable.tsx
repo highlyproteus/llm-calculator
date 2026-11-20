@@ -185,7 +185,7 @@ function BenchLine({ row, data, mainIndex, cellClass }: {
       <th scope="row">
         <a href={bench.url} target="_blank" rel="noreferrer" title={bench.description ?? bench.metric}>{bench.name}</a>
         {lowerBetter && !bench.name.includes("↓") && <span className="tag" title="Lower is better">↓ lower is better</span>}
-        {mixed && <span className="tag warn" title="Each model's result comes from a different evaluator, so the numbers may not be directly comparable">mixed sources</span>}
+        {mixed && <span className="tag warn" title="Each model's result comes from a different evaluator, so the numbers aren't directly comparable and the row isn't ranked">mixed sources</span>}
         {shared && <span className="via">via {data.sources[shared]?.name ?? shared}</span>}
       </th>
       {cells.map((c, i) => {

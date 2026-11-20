@@ -37,11 +37,12 @@ test("a model's result from the shared evaluator is shown instead of its own lab
   assert.deepEqual(row.winners, [0]);
 });
 
-test("results from different evaluators with nothing shared are flagged as mixed", () => {
+test("results from different evaluators with nothing shared are flagged as mixed and not ranked", () => {
   const row = benchRow(acc, [[r("swe", 0.8, "a")], [r("swe", 0.7, "b")]]);
   assert.equal(row.shared, undefined);
   assert.equal(row.mixed, true);
-  assert.deepEqual(row.winners, [0]);
+  assert.deepEqual(row.winners, []);
+  assert.deepEqual(tally([row], 2), { wins: [0, 0], contested: [0, 0] });
 });
 
 test("a single result has nothing to beat", () => {

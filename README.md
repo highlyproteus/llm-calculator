@@ -30,7 +30,7 @@ What this app reuses from whatmodel rather than reimplementing:
 The same benchmark run by different evaluators gives different numbers (harness, settings, judge, and makers' own
 numbers tend to run hot). So for each benchmark, the evaluator that ran it on the most selected models is the row's
 reference. Only results from that evaluator compete for the highlight. A model whose result comes from someone else is
-shown in italics and not ranked. Rows where no two models share an evaluator are marked "mixed sources". Results
+shown in italics and not ranked. Rows where no two models share an evaluator are marked "mixed sources" and have no winner. Results
 reported by the model's own maker carry a °. Differences from the main model are shown only when both come from the
 same evaluator. `src/compare.ts` has the rules, and `src/compare.test.ts` pins them.
 

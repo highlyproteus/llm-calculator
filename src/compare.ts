@@ -39,15 +39,16 @@ export type BenchRow = {
   bench: BenchInfo;
   cells: (Cell | undefined)[]; // one per selected model, in selection order
   shared?: string; // the evaluator that ran this benchmark on the most selected models, when that's two or more
-  mixed: boolean; // results from different evaluators, none shared by two models: compare with care
-  winners: number[]; // indices of the best cells; empty when fewer than two cells can be compared
+  mixed: boolean; // results from different evaluators, none shared by two models: shown, never ranked
+  winners: number[]; // indices of the best results from the shared evaluator; empty without one
   covered: number; // selected models with a result
 };
 
 // Results from the same evaluator share a harness, settings and judge, so they are the ones to compare:
 // a lab's own SWE-bench number and an independent rerun of it are different measurements.
 // For each benchmark: take the evaluator that covers the most selected models (preferring independent
-// ones), show each model's result from it, and fall back to the model's best other result.
+// ones), show each model's result from it, and fall back to the model's best other result. Only results
+// from that evaluator are ranked; a row without one has no winner.
 export function benchRow(bench: BenchInfo, perModel: ResultRow[][]): BenchRow {
   const byEvaluator = new Map<string, { models: Set<number>; independent: number }>();
   perModel.forEach((rs, i) => {
@@ -73,7 +74,7 @@ export function benchRow(bench: BenchInfo, perModel: ResultRow[][]): BenchRow {
   });
 
   const present = cells.filter((c) => c !== undefined);
-  const winners = best(cells.map((c) => (c && (!shared || c.comparable) ? c.result.s : undefined)), !higherIsBetter(bench));
+  const winners = best(cells.map((c) => (c?.comparable ? c.result.s : undefined)), !higherIsBetter(bench));
   const mixed = !shared && new Set(present.map((c) => c.result.ev)).size > 1;
   return { bench, cells, shared, mixed, winners, covered: present.length };
 }
@@ -112,13 +113,13 @@ export function groups(
   return out.filter((g) => g.rows.length);
 }
 
-// Per model: benchmarks won and benchmarks it could be ranked on (two or more comparable results).
+// Per model: benchmarks won and benchmarks it could be ranked on (two or more results from the shared evaluator).
 export function tally(rows: BenchRow[], count: number) {
   const wins = Array(count).fill(0), contested = Array(count).fill(0);
   for (const row of rows) {
     if (!row.winners.length) continue;
     row.cells.forEach((c, i) => {
-      if (c && (!row.shared || c.comparable)) contested[i]++;
+      if (c?.comparable) contested[i]++;
     });
     for (const i of row.winners) wins[i]++;
   }
