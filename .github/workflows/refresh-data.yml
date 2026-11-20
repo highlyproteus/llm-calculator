@@ -1,0 +1,34 @@
+# Moves vendor/whatmodel to whatmodel's latest commit once a day. Pushing the new pin to main
+# redeploys the site with the new data.
+name: Refresh whatmodel data
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: git submodule update --remote vendor/whatmodel
+      - id: pin
+        run: |
+          if git diff --quiet -- vendor/whatmodel; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.pin.outputs.changed == 'true'
+        run: npm ci && npm test && npm run typecheck && npm run build
+      - if: steps.pin.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update whatmodel data to $(git -C vendor/whatmodel rev-parse --short HEAD)" -- vendor/whatmodel
+          git push

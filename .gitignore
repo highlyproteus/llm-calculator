@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# Generated from vendor/whatmodel by `npm run data`
+public/data/
+.DS_Store
+.vercel
