@@ -87,6 +87,9 @@ button.primary {
   border: 0; background: var(--accent); color: #fff; border-radius: 8px; padding: 8px 16px; font-weight: 600;
 }
 @media (prefers-color-scheme: dark) { button.primary { color: #0b1220; } }
+button.primary.small { padding: 5px 12px; font-size: 0.88rem; }
+button.primary .slots { font-weight: 400; opacity: 0.8; margin-left: 4px; font-size: 0.8em; }
+button.primary:disabled { opacity: 0.45; }
 button.ghost, button.more {
   border: 1px solid var(--border); background: var(--bg); border-radius: 7px; padding: 6px 12px;
 }
@@ -127,6 +130,7 @@ button.see-all { height: 100%; border: 1px dashed var(--border); background: non
 .compare.start { text-align: center; padding: 40px 18px; }
 .compare.start p { margin: 8px 0 18px; }
 .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 24px; margin-bottom: 6px; }
+.toolbar-title { display: flex; align-items: center; gap: 14px; }
 .toolbar .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 4px 0 12px; color: var(--muted); font-size: 0.8rem; }
 .legend .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--win); vertical-align: -1px; margin-right: 4px; }
@@ -223,6 +227,7 @@ li.taken .p-action:not(.done) { color: var(--muted); }
 
 /* Narrow screens: the table scrolls sideways; the row labels stay put. */
 @media (max-width: 900px) {
+  .add-col { display: none; }
   .table-wrap { overflow-x: auto; }
   table.grid tbody th[scope="row"], table.grid .corner { position: sticky; left: 0; z-index: 1; background: var(--panel); min-width: 150px; max-width: 170px; }
   table.grid .corner { z-index: 3; }

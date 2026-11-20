@@ -94,7 +94,13 @@ export function CompareTable({ data, selected, results, placed, state, update, o
   return (
     <section className="panel compare" aria-labelledby="compare-title">
       <div className="toolbar">
-        <h2 id="compare-title">Comparison</h2>
+        <div className="toolbar-title">
+          <h2 id="compare-title">Comparison</h2>
+          <button type="button" className="primary small" onClick={onAdd} disabled={!canAdd}
+            title={canAdd ? undefined : "Six models at most: remove one first"}>
+            + Add model <span className="slots">{canAdd ? `${MAX_MODELS - n} left` : "full"}</span>
+          </button>
+        </div>
         <div className="controls">
           <select aria-label="Which benchmarks to list" value={state.coverage} onChange={(e) => update({ coverage: e.target.value as State["coverage"] })}>
             <option value="two">Benchmarks two or more of these models ran</option>
