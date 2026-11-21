@@ -1,18 +1,18 @@
 # LLM Calculator
 
-Compare up to six language models benchmark by benchmark, see where each one wins, and find models that come
-close to a main model while running on your machine or fitting your budget.
+Compare up to six language models benchmark by benchmark, see where each one wins, and check how each one runs on your
+machine or fits your budget.
 
-One page, top to bottom:
-
-- **Your setup.** Pick a machine (a Mac's unified memory, or a PC's RAM and graphics card memory) and a budget.
-- **Close to your main model.** Models scoring within ±N points of the main model's overall or per-area score that run
-  on that setup, ordered by score, price or download size. One click adds one to the comparison.
-- **Comparison.** The model cards are the column headers: the main model first, up to five others, and an "Add model"
-  slot that opens a searchable list of every model (filters: close to the main model, runs on your setup, open
-  weights). Rows show the overall score, benchmarks won, and each area's score; open an area to see every benchmark
-  behind it, with the best comparable result highlighted. Price, how it runs on your setup and memory close the table.
-- **Share it.** The whole state lives in the URL; the first model listed is the main one.
+- **One table.** The model cards are the column headers: the main model first, up to five others. Click a card to
+  change it to another model; "Make main" and "Remove" sit underneath. Rows show the overall score, benchmarks won and
+  each area's score; open an area to see every benchmark behind it, with the best comparable result highlighted.
+  Price, how it runs on your setup and memory close the table.
+- **Add model / Change** opens one search box over the 1,250 benchmarked models and every model on the Hugging Face
+  Hub, by name or by publisher (unsloth, bartowski, lmstudio-community…). A Hub repo that was made from a benchmarked
+  model (a GGUF, an MLX conversion, a fine-tune) uses that model's benchmarks, and adds whatever the repo publishes in
+  its own eval results.
+- **Settings** (folded away) holds your machine and budget, which benchmarks to list, and how to read the table.
+- **Share it.** The whole state lives in the URL; the first model listed is the main one, `hf:<org>/<repo>` a Hub repo.
 
 ## Where the numbers come from
 
@@ -39,6 +39,14 @@ same evaluator. `src/compare.ts` has the rules, and `src/compare.test.ts` pins t
 
 Missing a model or a result? Add it to whatmodel ([CONTRIBUTING](https://github.com/jakemanger/whatmodel/blob/main/CONTRIBUTING.md)).
 Every number there is reviewed against an openly licensed source, and it reaches this site on the next refresh.
+
+### Results from the Hugging Face Hub
+
+The browser also asks the Hub (`huggingface.co/api/models`) for each compared repo's `.eval_results` and lists them
+under "Published on Hugging Face", exactly as published: submitters don't agree on scales, so these rows follow the
+same rule (only results from the same source compete) and don't count toward "Benchmarks won". A repo's base model
+comes from its card's `base_model` and the Hub's `base_model:` tags; `scripts/build-data.ts` maps every model's own
+repo and every download whatmodel lists back to the model. `src/hf.ts` has the mapping, and `src/hf.test.ts` pins it.
 
 ## Development
 

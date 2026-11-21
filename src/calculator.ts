@@ -13,8 +13,6 @@ export type Machine =
 
 export const RAM_SIZES = [8, 16, 18, 24, 32, 36, 48, 64, 96, 128, 192, 256, 512];
 export const VRAM_SIZES = [4, 6, 8, 10, 12, 16, 20, 24, 32, 48, 80, 96];
-// How far from the main model's score counts as close, in points.
-export const WITHIN = [2, 5, 10, 15, 20];
 
 export function specsOf(m: Machine): Specs | null {
   if (m.kind === "any") return null;
@@ -26,36 +24,26 @@ export function specsOf(m: Machine): Specs | null {
 export type Budget = "any" | "local" | number;
 export const maxOf = (b: Budget) => (b === "any" ? null : b === "local" ? 0 : b);
 
-export const scoreIn = (m: ModelInfo, area: string) => (area === "overall" ? m.overall : m.areas[area]);
-
-const scoreMap = (models: ModelInfo[], area: string) =>
-  new Map(models.flatMap((m): [string, Scored][] => {
-    const s = scoreIn(m, area);
-    return s ? [[m.id, { id: m.id, ...s }]] : [];
-  }));
-
-// Models that run on the machine within the budget (or anywhere, without either), best first. Models with
-// fewer than three results are left out, as on whatmodel.sh: one narrow test says little.
-export function alternatives(models: ModelInfo[], area: string, machine: Machine, budget: Budget): Row[] {
-  const specs = specsOf(machine);
-  const max = maxOf(budget);
-  return rank(models, scoreMap(models, area), { specs, max })
-    .filter((r) => !r.thin && (specs || max !== null ? r.where !== "none" : true));
-}
-
-// How each model runs on the machine within the budget, scored on `area`; unscored and retired models included.
-export function placements(models: ModelInfo[], area: string, machine: Machine, budget: Budget): Map<string, Row> {
-  const rows = rank(models, scoreMap(models, area), { specs: specsOf(machine), max: maxOf(budget), retired: true, includeUnscored: true });
+// How each model runs on the machine within the budget, with its overall score; unscored and retired models included.
+export function placements(models: ModelInfo[], machine: Machine, budget: Budget): Map<string, Row> {
+  const scores = new Map(models.flatMap((m): [string, Scored][] => (m.overall ? [[m.id, { id: m.id, ...m.overall }]] : [])));
+  const rows = rank(models, scores, { specs: specsOf(machine), max: maxOf(budget), retired: true, includeUnscored: true });
   return new Map(rows.map((r) => [r.id, r]));
 }
 
 export const runsHere = (r: Row | undefined) => r?.where === "local" || r?.where === "local-slow" || r?.where === "api";
 
-// "Close to the main model": a score no more than `within` points away from its, above or below.
-export const closeTo = (score: number | null | undefined, reference: number, within: number) =>
-  score !== null && score !== undefined && Math.abs(score - reference) <= within;
-
 export const hasSetup = (machine: Machine, budget: Budget) => machine.kind !== "any" || budget !== "any";
+
+// A short description of the setup ("Mac · 36 GB · run locally"); empty when nothing is set.
+export function setupSummary(machine: Machine, budget: Budget) {
+  return [
+    machine.kind === "apple" ? `Mac · ${machine.ram} GB`
+      : machine.kind === "card" ? `PC · ${machine.vram} GB GPU · ${machine.ram} GB RAM`
+      : machine.kind === "cpu" ? `PC · ${machine.ram} GB RAM, no GPU` : "",
+    budget === "local" ? "run locally" : typeof budget === "number" ? `up to $${budget}/1M tokens` : "",
+  ].filter(Boolean).join(" · ");
+}
 
 // One line on how a model runs: on the user's setup when one is set; otherwise the memory its smallest
 // download needs and its API price.

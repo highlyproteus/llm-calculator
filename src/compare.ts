@@ -6,8 +6,8 @@ export const MAX_MODELS = 6;
 
 export const higherIsBetter = (b: BenchInfo) => b.kind !== "err" && b.direction !== "lower";
 
-// The number as it was published: accuracy as a percentage, judge scales restored, Elo and linear
-// measurements as they are.
+// The number as it was published: accuracy as a percentage, judge scales restored, Elo, linear measurements and
+// Hugging Face results as they are.
 export function displayValue(b: BenchInfo, s: number) {
   if (b.kind === "elo" || b.kind === "linear") return s;
   if (b.raw_scale_min !== undefined && b.raw_scale_max !== undefined) return b.raw_scale_min + s * (b.raw_scale_max - b.raw_scale_min);
@@ -15,16 +15,19 @@ export function displayValue(b: BenchInfo, s: number) {
 }
 
 const decimals = (b: BenchInfo) =>
-  b.kind === "elo" ? 0 : b.raw_scale_min !== undefined && b.raw_scale_max !== undefined ? 2 : b.kind === "linear" ? 3 : 1;
+  b.kind === "elo" ? 0 : b.published || (b.raw_scale_min !== undefined && b.raw_scale_max !== undefined) ? 2 : b.kind === "linear" ? 3 : 1;
+
+// Hugging Face values keep only the digits they were published with (61.7, not 61.70).
+const shown = (b: BenchInfo, v: number) => (b.published ? String(Number(v.toFixed(decimals(b)))) : v.toFixed(decimals(b)));
 
 export function formatScore(b: BenchInfo, s: number) {
-  const v = displayValue(b, s).toFixed(decimals(b));
+  const v = shown(b, displayValue(b, s));
   return (b.kind === "acc" && b.raw_scale_max === undefined) || b.kind === "err" ? `${v}%` : v;
 }
 
 export function formatDelta(b: BenchInfo, s: number, reference: number) {
   const d = displayValue(b, s) - displayValue(b, reference);
-  const v = Math.abs(d).toFixed(decimals(b));
+  const v = shown(b, Math.abs(d));
   if (Number(v) === 0) return "±0";
   return `${d > 0 ? "+" : "−"}${v}`;
 }

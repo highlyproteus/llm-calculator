@@ -52,9 +52,11 @@ for (const r of results) {
   byModel.set(r.model, [...(byModel.get(r.model) ?? []), row]);
 }
 
+const hfRepo = (url: string | undefined) => url?.match(/^https:\/\/huggingface\.co\/([^/?#]+\/[^/?#]+)/)?.[1];
+
 const trimModel = (m: Model): ModelInfo => {
   const info: ModelInfo = {
-    id: m.id, name: m.name, provider: m.provider, open_weights: m.open_weights,
+    id: m.id, name: m.name, provider: m.provider, open_weights: m.open_weights, repo: hfRepo(m.model_repo),
     released: m.released, availability: m.availability, license: m.license, params_b: m.params_b,
     active_b: m.active_b, context_k: m.context_k, kv: m.kv, access: m.access,
     overall: score(overall.get(m.id)),
@@ -89,6 +91,19 @@ const benches: BenchInfo[] = benchmarks
 const areas: AreaInfo[] = (board.tasks ?? []).map(({ id, label, description, benchmarks }) =>
   ({ id, label, title: label[0].toUpperCase() + label.slice(1), description, benchmarks }));
 
+// A model's own repo wins over a download that happens to be listed under two models.
+const hf: Record<string, string> = {};
+for (const m of board.models) {
+  const own = hfRepo(m.model_repo);
+  if (own) hf[own.toLowerCase()] = m.id;
+}
+for (const m of board.models) {
+  for (const v of m.local?.variants ?? []) {
+    const repo = hfRepo(v.source)?.toLowerCase();
+    if (repo && !(repo in hf)) hf[repo] = m.id;
+  }
+}
+
 const index: IndexData = {
   updated,
   upstream: { repo: UPSTREAM, commit: upstreamCommit() },
@@ -96,6 +111,7 @@ const index: IndexData = {
   benches,
   areas,
   sources,
+  hf,
 };
 
 rmSync(out, { recursive: true, force: true });

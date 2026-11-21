@@ -10,6 +10,7 @@ export type ModelInfo = Pick<
   "id" | "name" | "provider" | "category" | "released" | "availability" | "open_weights" | "license"
   | "params_b" | "active_b" | "context_k" | "kv" | "access" | "api" | "local"
 > & {
+  repo?: string; // the model's own Hugging Face repo ("Qwen/Qwen3.8-27B"), for results published there
   overall?: Score;
   areas: Record<string, Score>;
   results: number; // valid benchmark results in the per-model file
@@ -27,6 +28,7 @@ export type BenchInfo = {
   raw_scale_max?: number;
   metric?: string;
   description?: string;
+  published?: boolean; // a Hugging Face eval result: shown exactly as published, scale unknown
 };
 
 export type AreaInfo = { id: string; label: string; title: string; description: string; benchmarks: string[] };
@@ -41,6 +43,9 @@ export type IndexData = {
   benches: BenchInfo[];
   areas: AreaInfo[];
   sources: Record<string, SourceInfo>;
+  // Hugging Face repos (lowercase id) that are a model or one of its downloads, mapped to that model's id,
+  // so a repo found by searching the Hub (an unsloth GGUF, say) leads back to the model's benchmarks.
+  hf: Record<string, string>;
 };
 
 // One published benchmark result, in public/data/results/<model id>.json.
