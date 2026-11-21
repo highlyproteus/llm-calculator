@@ -43,8 +43,9 @@ Every number there is reviewed against an openly licensed source, and it reaches
 ### Results from the Hugging Face Hub
 
 The browser also asks the Hub (`huggingface.co/api/models`) for each compared repo's `.eval_results` and lists them
-under "Published on Hugging Face", exactly as published: submitters don't agree on scales, so these rows follow the
-same rule (only results from the same source compete) and don't count toward "Benchmarks won". A repo's base model
+under "Published on Hugging Face", exactly as published and linked to their source. They're never ranked: the source
+is a label the submitter typed, and the unit and direction aren't stated, so these rows get no highlight, no difference
+from the main model, and don't count toward "Benchmarks won". A repo's base model
 comes from its card's `base_model` and the Hub's `base_model:` tags; `scripts/build-data.ts` maps every model's own
 repo and every download whatmodel lists back to the model. `src/hf.ts` has the mapping, and `src/hf.test.ts` pins it.
 

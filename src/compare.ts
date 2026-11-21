@@ -52,6 +52,8 @@ export type BenchRow = {
 // For each benchmark: take the evaluator that covers the most selected models (preferring independent
 // ones), show each model's result from it, and fall back to the model's best other result. Only results
 // from that evaluator are ranked; a row without one has no winner.
+// Hugging Face rows are never ranked: their source is a label the submitter typed, and their unit and
+// direction are unknown, so a shared label proves nothing about the harness. They're shown as published.
 export function benchRow(bench: BenchInfo, perModel: ResultRow[][]): BenchRow {
   const byEvaluator = new Map<string, { models: Set<number>; independent: number }>();
   perModel.forEach((rs, i) => {
@@ -64,7 +66,7 @@ export function benchRow(bench: BenchInfo, perModel: ResultRow[][]): BenchRow {
   });
   const [top] = [...byEvaluator].sort(([a, x], [b, y]) =>
     y.models.size - x.models.size || y.independent - x.independent || a.localeCompare(b));
-  const shared = top && top[1].models.size >= 2 ? top[0] : undefined;
+  const shared = !bench.published && top && top[1].models.size >= 2 ? top[0] : undefined;
 
   // Independent before self-reported, then the latest.
   const preference = (x: ResultRow, y: ResultRow) =>
@@ -78,9 +80,13 @@ export function benchRow(bench: BenchInfo, perModel: ResultRow[][]): BenchRow {
 
   const present = cells.filter((c) => c !== undefined);
   const winners = best(cells.map((c) => (c?.comparable ? c.result.s : undefined)), !higherIsBetter(bench));
-  const mixed = !shared && new Set(present.map((c) => c.result.ev)).size > 1;
+  const mixed = !bench.published && !shared && new Set(present.map((c) => c.result.ev)).size > 1;
   return { bench, cells, shared, mixed, winners, covered: present.length };
 }
+
+// Whether a cell can show its difference from the main model: both results ranked, from the same evaluator.
+export const deltaShown = (row: BenchRow, i: number) =>
+  i > 0 && !!row.shared && !!row.cells[0]?.comparable && !!row.cells[i]?.comparable;
 
 export type Group = { area: AreaInfo | null; rows: BenchRow[] };
 

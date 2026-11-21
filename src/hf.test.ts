@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { baseModels, evalRows, modelFor, type HubModel } from "./hf.ts";
-import { formatDelta, formatScore } from "./compare.ts";
+import { benchRow, deltaShown, formatScore, tally } from "./compare.ts";
 
 test("a quantized repo leads back to the benchmarked model it was made from", () => {
   const unsloth: HubModel = {
@@ -27,9 +27,20 @@ test("a repo's eval results keep their published values and who reported them", 
     ["hf:cais/hle", 0.31, "independent"],
   ]);
   assert.deepEqual(benches.map((b) => b.name), ["SWE-bench_Pro", "terminal-bench (terminalbench_4)", "hle"]);
-  const swe = benches[0];
-  assert.equal(formatScore(swe, 61.7), "61.7");
-  assert.equal(formatDelta(swe, 58.25, 61.7), "−3.45");
+  assert.equal(formatScore(benches[0], 61.7), "61.7");
+});
+
+test("Hub rows are shown as published but never ranked: no winner, no wins, no difference from the main model", () => {
+  // Two repos citing the same source label, values on what may be different scales.
+  const source = { url: "https://example.com/board", name: "Same leaderboard" };
+  const a = evalRows("org/a", [{ data: { dataset: { id: "x/bench" }, value: 61.7, source } }]);
+  const b = evalRows("org/b", [{ data: { dataset: { id: "x/bench" }, value: 0.58, source } }]);
+  const row = benchRow(a.benches[0], [a.rows, b.rows]);
+  assert.deepEqual(row.cells.map((c) => c?.result.s), [61.7, 0.58]);
+  assert.deepEqual(row.winners, []);
+  assert.equal(row.mixed, false);
+  assert.equal(deltaShown(row, 1), false);
+  assert.deepEqual(tally([row], 2).wins, [0, 0]);
 });
 
 test("eval entries without a numeric value are skipped", () => {

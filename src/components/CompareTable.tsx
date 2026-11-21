@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { priceOf } from "../../vendor/whatmodel/lib/categories.ts";
 import { contextLabel, price } from "../../vendor/whatmodel/lib/format.ts";
 import type { Row } from "../../vendor/whatmodel/lib/fit.ts";
-import { MAX_MODELS, best, formatDelta, formatScore, groups, higherIsBetter, tally, type BenchRow } from "../compare.ts";
+import { MAX_MODELS, best, deltaShown, formatDelta, formatScore, groups, higherIsBetter, tally, type BenchRow } from "../compare.ts";
 import { hasSetup, runLabel, runsHere, setupSummary } from "../calculator.ts";
 import { HF, type Column } from "../columns.ts";
 import { Settings } from "./Settings.tsx";
@@ -42,7 +42,7 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
   const benches = useMemo(() => new Map([...data.benches, ...hubBenches].map((b) => [b.id, b])), [data.benches, hubBenches]);
   const hubArea = useMemo((): AreaInfo => ({
     id: "hf", label: "Hugging Face", title: "Published on Hugging Face",
-    description: "Results each repo lists in its eval results on the Hugging Face Hub, shown exactly as published.",
+    description: "Results each repo lists in its eval results on the Hugging Face Hub, shown exactly as published and never ranked.",
     benchmarks: hubBenches.map((b) => b.id),
   }), [hubBenches]);
   const areas = useMemo(() => [...data.areas, hubArea], [data.areas, hubArea]);
@@ -55,8 +55,7 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
   const searching = words.length > 0;
   const rowsOf = new Map(grouped.map((g) => [g.area?.id ?? "other", g.rows.filter((r) => words.every((w) => r.bench.name.toLowerCase().includes(w)))]));
   const allRows = [...rowsOf.values()].flat();
-  // Hub results are many, uncurated and often duplicated across a model's repos, so they don't count toward wins.
-  const total = tally([...rowsOf].flatMap(([key, rows]) => (key === hubArea.id ? [] : rows)), n);
+  const total = tally(allRows, n);
 
   const sections: Section[] = [
     ...data.areas.map((a) => ({ key: a.id, title: a.title, description: a.description, score: (m: ModelInfo) => m.areas[a.id] })),
@@ -239,9 +238,10 @@ function BenchLine({ row, data, cellClass, pad }: {
     <tr className="bench-row">
       <th scope="row">
         <a href={bench.url} target="_blank" rel="noreferrer" title={bench.description ?? bench.metric}>{bench.name}</a>
-        {lowerBetter && !bench.name.includes("↓") && <span className="tag" title="Lower is better">↓ lower is better</span>}
+        {!bench.published && lowerBetter && !bench.name.includes("↓") && <span className="tag" title="Lower is better">↓ lower is better</span>}
         {mixed && <span className="tag warn" title="Each model's result comes from a different tester, so the numbers aren't directly comparable and the row isn't ranked">mixed sources</span>}
         {shared && <span className="via">tested by {sourceName(shared)}</span>}
+        {bench.published && <span className="via">as published on Hugging Face · not ranked</span>}
       </th>
       {cells.map((c, i) => {
         if (!c) return <td key={i} className={cellClass(i, false)}><span className="none">–</span></td>;
@@ -253,12 +253,11 @@ function BenchLine({ row, data, cellClass, pad }: {
           c.others ? `${c.others} more result${c.others > 1 ? "s" : ""} for this model on this benchmark.` : "",
           r.note ?? "",
         ].filter(Boolean).join("\n");
-        const showDelta = ref && i > 0 && ref.result.ev === r.ev;
         return (
           <td key={i} className={[cellClass(i, winners.includes(i)), shared && !c.comparable && "offside"].filter(Boolean).join(" ") || undefined}>
             <a href={r.url} target="_blank" rel="noreferrer" title={tip}>{formatScore(bench, r.s)}</a>
             {r.by !== "independent" && <sup className="lab" title={r.by === "lab" ? "Reported by the model's maker" : "Community submission"}>°</sup>}
-            {showDelta && (
+            {ref && deltaShown(row, i) && (
               <span className={`delta ${(r.s >= ref.result.s) !== lowerBetter ? "up" : "down"}`}>{formatDelta(bench, r.s, ref.result.s)}</span>
             )}
           </td>
