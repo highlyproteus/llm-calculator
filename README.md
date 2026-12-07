@@ -7,12 +7,14 @@ machine or fits your budget.
   change it to another model; "Make main" and "Remove" sit underneath. Rows show the overall score, benchmarks won and
   each area's score; open an area to see every benchmark behind it, with the best comparable result highlighted.
   Price, how it runs on your setup and memory close the table.
-- **Add model / Change** opens one search box over the 1,250 benchmarked models and every model on the Hugging Face
-  Hub, by name or by publisher (unsloth, bartowski, lmstudio-community…). A Hub repo that was made from a benchmarked
-  model (a GGUF, an MLX conversion, a fine-tune) uses that model's benchmarks, and adds whatever the repo publishes in
-  its own eval results.
-- **Settings** (folded away) holds your machine and budget, which benchmarks to list, and how to read the table.
-- **Share it.** The whole state lives in the URL; the first model listed is the main one, `hf:<org>/<repo>` a Hub repo.
+- **Add model / Change** opens one search box over the 1,250 benchmarked models, models on sale that nobody has
+  benchmarked yet (from OpenRouter's live list), and every model on the Hugging Face Hub, by name or by publisher
+  (unsloth, bartowski, lmstudio-community…). A Hub repo that was made from a benchmarked model (a GGUF, an MLX
+  conversion, a fine-tune) uses that model's benchmarks, and adds whatever the repo publishes in its own eval results.
+- **Settings** holds your machine and budget, which benchmarks to list, and how to read the table. **Theme** changes the
+  colours; the choice stays in your browser.
+- **Share it.** The whole state lives in the URL; the first model listed is the main one, `hf:<org>/<repo>` a Hub repo,
+  `or:<author>/<model>` a model listed on OpenRouter.
 
 ## Where the numbers come from
 
@@ -39,6 +41,14 @@ same evaluator. `src/compare.ts` has the rules, and `src/compare.test.ts` pins t
 
 Missing a model or a result? Add it to whatmodel ([CONTRIBUTING](https://github.com/jakemanger/whatmodel/blob/main/CONTRIBUTING.md)).
 Every number there is reviewed against an openly licensed source, and it reaches this site on the next refresh.
+
+### Models too new to have benchmarks
+
+whatmodel adds a model once someone reviews its results, which can take weeks. So the browser also reads OpenRouter's
+public model list (`openrouter.ai/api/v1/models`), and the model list offers any model there that whatmodel doesn't
+have. Such a column shows only what OpenRouter states (price, context window, open or closed weights, the date it was
+listed) and no scores. Once whatmodel has the model, the same link shows its benchmarks. `src/openrouter.ts` has the
+matching, and `src/openrouter.test.ts` pins it.
 
 ### Results from the Hugging Face Hub
 
