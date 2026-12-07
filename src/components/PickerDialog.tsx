@@ -26,6 +26,9 @@ type Option = { key: string; name: string; sub: string; model?: ModelInfo; hub?:
 const PAGE = 50;
 const compact = new Intl.NumberFormat("en", { notation: "compact" });
 
+// A steady colour per publisher for its initial in the list.
+const hue = (publisher: string) => [...publisher].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
+
 export function PickerDialog({ request, data, byId, catalog, setup, columns, onPick, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -106,6 +109,7 @@ export function PickerDialog({ request, data, byId, catalog, setup, columns, onP
       <li key={`${o.hub ? "hub" : "m"}:${o.key}`} id={`pick-${i}`} role="option" aria-selected={i === active} aria-disabled={taken(o.key) || full}
         className={[i === active && "active", (taken(o.key) || full) && "taken"].filter(Boolean).join(" ") || undefined}
         onMouseEnter={() => setActive(i)} onClick={() => pick(o)}>
+        <span className="p-avatar" aria-hidden="true" style={{ background: `hsl(${hue(o.sub.split(" · ")[0])} 52% 46%)` }}>{o.sub.charAt(0).toUpperCase()}</span>
         <span className="p-model">
           <span className="p-name">{o.name}</span>
           <span className="p-provider">{o.sub}{o.model?.open_weights && !o.hub ? " · open weights" : ""}</span>
@@ -126,6 +130,7 @@ export function PickerDialog({ request, data, byId, catalog, setup, columns, onP
     <dialog ref={dialog} className="picker" onClose={onClose} onClick={(e) => e.target === dialog.current && dialog.current.close()}
       aria-labelledby="picker-title">
       <div className="picker-inner">
+        <span className="grab" aria-hidden="true" />
         <header className="picker-head">
           <h2 id="picker-title">
             {request.mode === "add"
@@ -135,7 +140,8 @@ export function PickerDialog({ request, data, byId, catalog, setup, columns, onP
           <button type="button" className="icon" aria-label="Close" onClick={() => dialog.current?.close()}>×</button>
         </header>
         <input
-          type="search" className="picker-search" autoFocus value={query}
+          type="search" className="picker-search" value={query}
+          autoFocus={matchMedia("(pointer: fine)").matches /* a phone's keyboard would cover half the sheet */}
           placeholder="Search by model or publisher: “qwen3.8”, “unsloth”, “bartowski gemma”…"
           aria-label="Search models" aria-controls="picker-list"
           aria-activedescendant={options[active] ? `pick-${active}` : undefined}

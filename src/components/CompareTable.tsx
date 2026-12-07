@@ -34,6 +34,7 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
   const [filter, setFilter] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [focus, setFocus] = useState<string | null>(null); // one area (or "cost") shown alone; null shows everything
   const n = columns.length;
   const canAdd = n > 0 && n < MAX_MODELS;
   const setup = hasSetup(state.machine, state.budget);
@@ -74,12 +75,19 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
   if (n === 0) {
     return (
       <section className="panel compare start">
+        <span className="start-mark" aria-hidden="true">=</span>
         <h2>Start with a main model</h2>
         <p className="hint">Pick the model you want to measure everything else against, such as the one you use today.</p>
         <button type="button" className="primary" onClick={onAdd}>Choose a main model</button>
       </section>
     );
   }
+
+  // The areas with something to show, as tabs above the table; "cost" is the price and hardware rows.
+  const scoresOf = (s: Section) => (s.score ? columns.map((c) => (c.model ? s.score!(c.model) : undefined)) : undefined);
+  const listed = sections.filter((s) => rowsOf.get(s.key)?.length || scoresOf(s)?.some(Boolean));
+  const tabs = [...listed.map((s) => ({ key: s.key, label: s.title, count: rowsOf.get(s.key)?.length ?? 0 })), { key: "cost", label: "Cost and hardware", count: 0 }];
+  const shown = focus !== null && tabs.some((t) => t.key === focus) ? focus : null;
 
   const pad = canAdd ? <td className="add-col" /> : null;
   const cellClass = (i: number, win: boolean) => [i === 0 && "main-col", win && "win"].filter(Boolean).join(" ") || undefined;
@@ -95,6 +103,7 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
     ? <>
         <strong>{s.g.toFixed(1)}</strong><span className="pm"> ±{s.pm}</span>
         {ref && i > 0 && <span className={`delta ${s.g >= ref.g ? "up" : "down"}`}>{signed(s.g - ref.g)}</span>}
+        <span className="bar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, s.g))}%` }} /></span>
       </>
     : c.model ? <span className="none" title="Not enough comparable results for a score">no score</span> : noModel;
 
@@ -109,29 +118,40 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
       <div className="toolbar">
         <div className="toolbar-title">
           <h2 id="compare-title">Comparison</h2>
-          <button type="button" className="primary small" onClick={onAdd} disabled={!canAdd}
+          <span className="count">{n} of {MAX_MODELS} models</span>
+          {summary && <button type="button" className="setup-chip" title="Your setup: change it in Settings" onClick={() => setSettingsOpen(true)}>{summary}</button>}
+        </div>
+        <div className="toolbar-tools">
+          <input type="search" className="bench-search" value={filter} placeholder="Find a benchmark" aria-label="Find a benchmark"
+            onChange={(e) => setFilter(e.target.value)} />
+          <button type="button" className="ghost" disabled={!expandable.length || searching || shown !== null}
+            onClick={() => setOpen(allOpen ? new Set() : new Set(expandable.map((s) => s.key)))}>
+            {allOpen ? "Collapse all" : "Expand all"}
+          </button>
+          <button type="button" className="ghost" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>Settings</button>
+          <button type="button" className="primary" onClick={onAdd} disabled={!canAdd}
             title={canAdd ? undefined : "Six models at most: remove one first"}>
             + Add model <span className="slots">{canAdd ? `${MAX_MODELS - n} left` : "full"}</span>
           </button>
         </div>
-        <div className="toolbar-tools">
-          {summary && <span className="setup-chip" title="Your setup">{summary}</span>}
-          <button type="button" className="ghost" disabled={!expandable.length || searching}
-            onClick={() => setOpen(allOpen ? new Set() : new Set(expandable.map((s) => s.key)))}>
-            {allOpen ? "Collapse all" : "Expand all"}
-          </button>
-          <button type="button" className="ghost" aria-expanded={settingsOpen} aria-controls="settings" onClick={() => setSettingsOpen((v) => !v)}>
-            Settings {settingsOpen ? "▴" : "▾"}
-          </button>
-        </div>
       </div>
-      {settingsOpen && <Settings state={state} update={update} filter={filter} setFilter={setFilter} />}
+      <div className="chips" role="group" aria-label="Show one area">
+        <button type="button" className="chip" aria-pressed={shown === null} onClick={() => setFocus(null)}>
+          All <span className="chip-count">{allRows.length}</span>
+        </button>
+        {tabs.map((t) => (
+          <button type="button" key={t.key} className="chip" aria-pressed={shown === t.key} onClick={() => setFocus(t.key)}>
+            {t.label}{t.count > 0 && <span className="chip-count">{t.count}</span>}
+          </button>
+        ))}
+      </div>
+      {settingsOpen && <Settings state={state} update={update} onClose={() => setSettingsOpen(false)} />}
 
       <div className="table-wrap">
         <table className="grid">
           <thead>
             <tr>
-              <th scope="col" className="corner">{loading.length ? `Loading ${loading.join(", ")}…` : `${allRows.length} benchmarks`}</th>
+              <th scope="col" className="corner">{loading.length ? `Loading ${loading.join(", ")}…` : `${allRows.length} benchmark${allRows.length === 1 ? "" : "s"}`}</th>
               {columns.map((c, i) => (
                 <th scope="col" key={c.key} className={i === 0 ? "model-col main-col" : "model-col"}>
                   <span className="role">{i === 0 ? "★ Main model" : "Compared"}</span>
@@ -168,17 +188,16 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
             {fact("Benchmarks won", total.wins.map((w, i) => <>{w}<span className="pm"> of {total.contested[i]}</span></>),
               best(total.wins.map((w) => w || null)), "Benchmarks where this model has the best result among those from the same tester (results published on Hugging Face aren't counted)")}
 
-            {sections.map((s) => {
+            {listed.filter((s) => shown === null || shown === s.key).map((s) => {
               const benchRows = rowsOf.get(s.key) ?? [];
-              const scores = s.score ? models.map((m) => (m ? s.score!(m) : undefined)) : undefined;
-              if (!benchRows.length && !scores?.some(Boolean)) return null;
-              const expanded = benchRows.length > 0 && (searching || open.has(s.key));
+              const scores = scoresOf(s);
+              const expanded = benchRows.length > 0 && (searching || shown === s.key || open.has(s.key));
               const wins = tally(benchRows, n).wins;
               return (
                 <Fragment key={s.key}>
                   <tr className={`area-row${expanded ? " expanded" : ""}`}>
                     <th scope="row">
-                      <button type="button" className="toggle" aria-expanded={expanded} disabled={!benchRows.length || searching}
+                      <button type="button" className="toggle" aria-expanded={expanded} disabled={!benchRows.length || searching || shown === s.key}
                         onClick={() => toggle(s.key)} title={s.description}>
                         <span className={benchRows.length ? "chev" : "chev empty"} aria-hidden="true" />
                         <span className="area-title">{s.title}</span>
@@ -198,22 +217,24 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
               );
             })}
 
-            <tr className="divider"><th scope="rowgroup" colSpan={n + 1 + (canAdd ? 1 : 0)}>Cost and hardware</th></tr>
-            {fact("API price", models.map((m, i) => (!m ? noModel : prices[i] === null
-              ? <span className="none">{m.api ? "price unknown" : "no API"}</span>
-              : <>{price(prices[i])}<span className="sub">${m.api!.price_in} in · ${m.api!.price_out} out</span></>)), best(prices, true),
-              "USD per million tokens, blended 3 input : 1 output, at the listed provider's base rate")}
-            {fact(setup ? "On your setup" : "How to run it", rows.map((r) => (r
-              ? <span className={setup && !runsHere(r) ? "none" : undefined}>{runLabel(r, setup)}</span>
-              : noModel)))}
-            {fact("Memory needed", memory.map((gb, i) => (!models[i] ? noModel : gb === null ? <span className="none">no download</span> : `${gb} GB`)), best(memory, true),
-              "Memory the smallest download needs, with an 8k-token conversation")}
-            {fact("Weights", models.map((m) => (!m ? noModel : m.open_weights ? `Open${m.license ? ` · ${m.license}` : ""}` : "Closed")))}
-            {fact("Parameters", models.map((m) => (!m ? noModel : m.params_b
-              ? `${m.params_b}B${m.active_b && m.active_b < m.params_b ? ` (${m.active_b}B active)` : ""}`
-              : <span className="none">undisclosed</span>)))}
-            {fact("Context window", models.map((m) => (m?.context_k ? contextLabel(m.context_k) : "–")))}
-            {fact("Released", models.map((m) => m?.released ?? "–"))}
+            {(shown === null || shown === "cost") && <>
+              <tr className="divider"><th scope="rowgroup" colSpan={n + 1 + (canAdd ? 1 : 0)}><span>Cost and hardware</span></th></tr>
+              {fact("API price", models.map((m, i) => (!m ? noModel : prices[i] === null
+                ? <span className="none">{m.api ? "price unknown" : "no API"}</span>
+                : <>{price(prices[i])}<span className="sub">${m.api!.price_in} in · ${m.api!.price_out} out</span></>)), best(prices, true),
+                "USD per million tokens, blended 3 input : 1 output, at the listed provider's base rate")}
+              {fact(setup ? "On your setup" : "How to run it", rows.map((r) => (r
+                ? <span className={setup && !runsHere(r) ? "none" : undefined}>{runLabel(r, setup)}</span>
+                : noModel)))}
+              {fact("Memory needed", memory.map((gb, i) => (!models[i] ? noModel : gb === null ? <span className="none">no download</span> : `${gb} GB`)), best(memory, true),
+                "Memory the smallest download needs, with an 8k-token conversation")}
+              {fact("Weights", models.map((m) => (!m ? noModel : m.open_weights ? `Open${m.license ? ` · ${m.license}` : ""}` : "Closed")))}
+              {fact("Parameters", models.map((m) => (!m ? noModel : m.params_b
+                ? `${m.params_b}B${m.active_b && m.active_b < m.params_b ? ` (${m.active_b}B active)` : ""}`
+                : <span className="none">undisclosed</span>)))}
+              {fact("Context window", models.map((m) => (m?.context_k ? contextLabel(m.context_k) : "–")))}
+              {fact("Released", models.map((m) => m?.released ?? "–"))}
+            </>}
           </tbody>
         </table>
       </div>

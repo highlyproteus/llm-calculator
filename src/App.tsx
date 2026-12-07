@@ -82,15 +82,30 @@ function Workspace({ data }: { data: IndexData }) {
     update({ models: next.filter((k, i) => next.indexOf(k) === i) });
   };
 
+  const [copied, setCopied] = useState(false);
+  const share = () => navigator.clipboard.writeText(location.href).then(
+    () => { setCopied(true); setTimeout(() => setCopied(false), 2000); },
+    () => { window.prompt("Copy this link to share the comparison", location.href); },
+  );
+
   return (
     <>
-      <header className="site">
-        <h1>LLM Calculator</h1>
-        <p>
-          Pick a main model and up to {MAX_MODELS - 1} others, then see where each one wins on every published benchmark.
-          Search any model on Hugging Face, by name or by publisher: unsloth, bartowski, lmstudio-community and the rest.
-        </p>
+      <header className="appbar">
+        <div className="appbar-in">
+          <a className="brand" href="/"><span className="logo" aria-hidden="true">=</span>LLM Calculator</a>
+          <span className="appbar-meta">Data updated {data.updated.slice(0, 10)}</span>
+          <button type="button" className="ghost" onClick={share} title="Copy a link to this exact comparison">
+            {copied ? "✓ Link copied" : "Share"}
+          </button>
+        </div>
       </header>
+      <section className="intro">
+        <h1>Compare language models, benchmark by benchmark</h1>
+        <p>
+          Pick a main model and up to {MAX_MODELS - 1} others, then see where each one wins. Search any model on Hugging Face
+          by name or publisher: unsloth, bartowski, lmstudio-community and the rest.
+        </p>
+      </section>
       <main>
         <CompareTable
           data={data} columns={columns} perColumn={perColumn} hubBenches={hubBenches} loading={loading} placed={placed}
