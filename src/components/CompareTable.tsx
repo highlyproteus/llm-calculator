@@ -248,7 +248,10 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
                 const k = m?.context_k ?? listings[i]?.context_k;
                 return k ? contextLabel(k) : "–";
               }))}
-              {fact("Released", models.map((m, i) => m?.released ?? listings[i]?.listed.slice(0, 7) ?? "–"))}
+              {/* OpenRouter says when it listed a model, not when the maker released it: that can be days later. */}
+              {fact("Released", models.map((m, i) => m?.released ?? (listings[i]
+                ? <span className="none" title="The release date isn't known; this is when OpenRouter started listing it">listed {listings[i].listed.slice(0, 7)}<span className="sub">on OpenRouter</span></span>
+                : "–")))}
             </>}
           </tbody>
         </table>
