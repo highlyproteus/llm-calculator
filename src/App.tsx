@@ -156,6 +156,7 @@ function Workspace({ data }: { data: IndexData }) {
           Until then, models too new to be benchmarked are listed with their price from <a href="https://openrouter.ai/models">OpenRouter</a>'s live model list.{" "}
           <a href="/data/DATA-LICENSE.md">Licence details</a> · <a href="/data/LICENSE-whatmodel.txt">whatmodel code licence (MIT)</a>.
           Logos are trademarks of their owners, shown only to identify each model's maker or publisher.
+          No cookies, accounts or tracking: <a href="/privacy">privacy</a>.
         </p>
       </footer>
     </>

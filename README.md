@@ -44,7 +44,7 @@ Every number there is reviewed against an openly licensed source, and it reaches
 
 ### Models too new to have benchmarks
 
-whatmodel adds a model once someone reviews its results, which can take weeks. So the browser also reads OpenRouter's
+whatmodel adds a model once someone reviews its results, which can take weeks. So the site also reads OpenRouter's
 public model list (`openrouter.ai/api/v1/models`), and the model list offers any model there that whatmodel doesn't
 have. Such a column shows only what OpenRouter states (price, context window, open or closed weights, the date it was
 listed) and no scores. Once whatmodel has the model, the same link shows its benchmarks. `src/openrouter.ts` has the
@@ -52,12 +52,21 @@ matching, and `src/openrouter.test.ts` pins it.
 
 ### Results from the Hugging Face Hub
 
-The browser also asks the Hub (`huggingface.co/api/models`) for each compared repo's `.eval_results` and lists them
+The site also asks the Hub (`huggingface.co/api/models`) for each compared repo's `.eval_results` and lists them
 under "Published on Hugging Face", exactly as published and linked to their source. They're never ranked: the source
 is a label the submitter typed, and the unit and direction aren't stated, so these rows get no highlight, no difference
 from the main model, and don't count toward "Benchmarks won". A repo's base model
 comes from its card's `base_model` and the Hub's `base_model:` tags; `scripts/build-data.ts` maps every model's own
 repo and every download whatmodel lists back to the model. `src/hf.ts` has the mapping, and `src/hf.test.ts` pins it.
+
+## Privacy
+
+No cookies, accounts, analytics or tracking. The only thing stored is the colour theme, in the visitor's own browser.
+The browser never contacts Hugging Face or OpenRouter itself: `api/hub.ts` and `api/openrouter.ts` are small Vercel
+functions that make those requests (only the few the app needs, with checked inputs) and let Vercel's CDN cache the
+answers. `vercel.json` sets a Content Security Policy that only allows this site's own origin, plus the usual hardening
+headers. The privacy notice is `public/privacy.html`, served at `/privacy`. In development, `vite.config.ts` serves
+`api/*.ts` the same way.
 
 ## Development
 
@@ -78,10 +87,11 @@ compared). `public/data` is generated, not committed.
 
 ## Deploying
 
-Static site: `npm run build` produces `dist/`. On Vercel the settings are in `vercel.json`; the submodule is public, so
-Vercel checks it out. `.github/workflows/refresh-data.yml` commits the updated submodule pin daily, which redeploys.
+`npm run build` produces `dist/`, and `api/` holds two Vercel functions. On Vercel the settings are in `vercel.json`; the
+submodule is public, so Vercel checks it out. `.github/workflows/refresh-data.yml` commits the updated submodule pin
+daily, which redeploys.
 
 ## Licences
 
-Code: MIT (`LICENSE`). Data: CC BY-SA 4.0 from whatmodel, and each result under its own source's licence. See
-`DATA-LICENSE.md`.
+Code: MIT (`LICENSE`). Data: CC BY-SA 4.0 from whatmodel, and each result under its own source's licence; the CC BY-SA
+terms cover redistributing that data, not the app's own code. Logos are their owners' trademarks. See `DATA-LICENSE.md`.

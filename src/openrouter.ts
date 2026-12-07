@@ -1,6 +1,6 @@
 // OpenRouter's public model list: the API models on sale today, with prices. whatmodel stays the only source of
 // benchmarks; this list just lets a model be found and compared on price before anyone has benchmarked it.
-// The endpoint needs no key and sends CORS headers, so the browser calls it directly.
+// The endpoint needs no key; this site's /api/openrouter (api/openrouter.ts) fetches and trims it.
 
 export const OR = "or:";
 
@@ -67,7 +67,7 @@ export function listedModel(l: Listing, hf: Record<string, string>, known: { has
 }
 
 export async function fetchListings(): Promise<Listing[]> {
-  const r = await fetch("https://openrouter.ai/api/v1/models");
+  const r = await fetch("/api/openrouter"); // api/openrouter.ts asks OpenRouter, so visitors never contact it
   if (!r.ok) throw new Error(`OpenRouter: HTTP ${r.status}`);
   const body: { data: OpenRouterModel[] } = await r.json();
   return listings(body.data);

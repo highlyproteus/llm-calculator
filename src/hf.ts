@@ -1,6 +1,6 @@
 // The Hugging Face Hub: searching every published model (any publisher: unsloth, bartowski, lmstudio-community…),
 // finding the model a repo was made from, and the benchmark results a repo publishes in its .eval_results/ files.
-// The Hub API sends CORS headers, so the browser calls it directly.
+// The browser asks this site's /api/hub (api/hub.ts), which asks the Hub, so visitors never contact huggingface.co.
 import type { BenchInfo, ResultRow } from "./types.ts";
 
 const HUB = "https://huggingface.co";
@@ -79,40 +79,20 @@ export function evalRows(repo: string, evals: HubEval[]): { rows: ResultRow[]; b
 }
 
 export async function searchHub(query: string, signal: AbortSignal): Promise<HubModel[]> {
-  const q = new URLSearchParams({ search: query, sort: "downloads", limit: "25" });
-  for (const f of ["downloads", "likes", "pipeline_tag", "tags"]) q.append("expand[]", f);
-  const r = await fetch(`${HUB}/api/models?${q}`, { signal });
+  const r = await fetch(`/api/hub?${new URLSearchParams({ op: "search", q: query })}`, { signal });
   if (!r.ok) throw new Error(`Hugging Face search: HTTP ${r.status}`);
   return r.json();
 }
 
 // One repo with what the comparison needs; null when it doesn't exist or the Hub can't be reached.
 export async function fetchHubModel(repo: string): Promise<HubModel | null> {
-  const q = new URLSearchParams();
-  for (const f of ["author", "downloads", "likes", "pipeline_tag", "tags", "cardData", "evalResults"]) q.append("expand[]", f);
   try {
-    const r = await fetch(`${HUB}/api/models/${repo}?${q}`);
+    const r = await fetch(`/api/hub?${new URLSearchParams({ op: "model", repo })}`);
     return r.ok ? await r.json() : null;
   } catch {
     return null;
   }
 }
 
-// A publisher's avatar on the Hub (an organisation, else a user); null when it has none. Asked once per publisher.
-const avatars = new Map<string, Promise<string | null>>();
-export function hubAvatar(author: string): Promise<string | null> {
-  let found = avatars.get(author);
-  if (!found) {
-    found = (async () => {
-      for (const kind of ["organizations", "users"]) {
-        const r = await fetch(`${HUB}/api/${kind}/${author}/avatar`);
-        if (!r.ok) continue;
-        const body: { avatarUrl?: string } = await r.json();
-        return body.avatarUrl ?? null;
-      }
-      return null;
-    })().catch(() => null);
-    avatars.set(author, found);
-  }
-  return found;
-}
+// A publisher's avatar on the Hub, as an image this site serves.
+export const hubAvatar = (author: string) => `/api/hub?${new URLSearchParams({ op: "avatar", author })}`;
