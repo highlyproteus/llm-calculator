@@ -33,17 +33,20 @@
         </li>
         <li>
           <strong>Searching for models.</strong> Hugging Face results, publisher pictures and OpenRouter's model list are
-          fetched by this site's server, not by your browser, so those services never see your IP address or browser.
-          The words you type into the model search are passed on to Hugging Face to find matching models, with nothing
-          that identifies you.
+          fetched by this site's server, not by your browser. None of your browser's details (IP address, cookies, user
+          agent) are forwarded to Hugging Face or OpenRouter. The text you type into the model search is sent, exactly as
+          typed, to this site's server and on to Hugging Face to find matching models, and it appears in the address of
+          that request, so it can show up in Vercel's and Hugging Face's request logs. Don't type anything personal into
+          it.
         </li>
         <li>
           <strong>Links you follow.</strong> Benchmark numbers, model pages and sources link to other sites. Those sites
           only see you if you open a link, and their own privacy policies apply.
         </li>
         <li>
-          <strong>The link you share.</strong> The models and settings you pick are stored in the page's address, so a
-          comparison can be shared. Nothing about it is saved on the server.
+          <strong>The link you share.</strong> The models and settings you pick (machine, memory, budget, which benchmarks
+          to show) are stored in the page's address, so a comparison can be shared. The site has no database and saves
+          nothing about them, but opening the page sends that address to Vercel, so it can appear in Vercel's request logs.
         </li>
       </ul>
 
@@ -55,9 +58,9 @@
 
       <h2>Your rights</h2>
       <p>
-        You can ask for access to, or erasure of, personal data about you, or object to its processing. Since the site
-        stores nothing about you itself, such a request would concern Vercel's request logs, which are deleted on their
-        own after a short period. You can also complain to your data protection authority.
+        You can ask for access to, or erasure of, personal data about you, or object to its processing. The site itself
+        keeps no database of visitors, so such a request would concern the hosting request logs described above, which
+        Vercel keeps for a limited time. You can also complain to your data protection authority.
       </p>
 
       <h2>Contact</h2>
