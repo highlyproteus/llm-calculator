@@ -106,7 +106,9 @@ export function hubAvatar(author: string): Promise<string | null> {
     found = (async () => {
       for (const kind of ["organizations", "users"]) {
         const r = await fetch(`${HUB}/api/${kind}/${author}/avatar`);
-        if (r.ok) return ((await r.json()) as { avatarUrl?: string }).avatarUrl ?? null;
+        if (!r.ok) continue;
+        const body: { avatarUrl?: string } = await r.json();
+        return body.avatarUrl ?? null;
       }
       return null;
     })().catch(() => null);

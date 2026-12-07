@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { price } from "../../vendor/whatmodel/lib/format.ts";
 import type { Row } from "../../vendor/whatmodel/lib/fit.ts";
 import { MAX_MODELS } from "../compare.ts";
 import { runLabel, runsHere } from "../calculator.ts";
 import { keyForRepo, type Column } from "../columns.ts";
 import { baseModels, modelFor, searchHub, type HubModel } from "../hf.ts";
+import { listedModel, OR, type Listing } from "../openrouter.ts";
 import type { IndexData, ModelInfo } from "../types.ts";
 import { Logo } from "./Logo.tsx";
 
@@ -17,17 +19,19 @@ type Props = {
   catalog: Map<string, Row>; // every model placed on the user's setup
   setup: boolean;
   columns: Column[];
+  listed: ReadonlyMap<string, Listing> | null; // OpenRouter's models; null while loading
   onPick: (key: string) => void;
   onClose: () => void;
 };
 
-// One line in the list: a benchmarked model, or a Hugging Face repo (with the model it leads back to, if any).
-type Option = { key: string; name: string; sub: string; model?: ModelInfo; hub?: HubModel; note?: string };
+// One line in the list: a benchmarked model, a Hugging Face repo (with the model it leads back to, if any), or a
+// model on OpenRouter that isn't benchmarked yet.
+type Option = { key: string; name: string; sub: string; model?: ModelInfo; hub?: HubModel; listing?: Listing; note?: string };
 
 const PAGE = 50;
 const compact = new Intl.NumberFormat("en", { notation: "compact" });
 
-export function PickerDialog({ request, data, byId, catalog, setup, columns, onPick, onClose }: Props) {
+export function PickerDialog({ request, data, byId, catalog, setup, columns, listed, onPick, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = dialog.current;
@@ -85,9 +89,24 @@ export function PickerDialog({ request, data, byId, catalog, setup, columns, onP
     });
   }, [trimmed, hub, local, shown, data, byId]);
 
+  // Models on sale that whatmodel hasn't benchmarked yet, newest first. They have a price but no score.
+  const unbenchmarked = useMemo((): Option[] => {
+    if (trimmed.length < 2 || !listed || onlyFits) return [];
+    const words = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+    return [...listed.values()]
+      .filter((l) => words.every((w) => `${l.name} ${l.provider} ${l.id}`.toLowerCase().includes(w)) && !listedModel(l, data.hf, byId))
+      .sort((a, b) => b.listed.localeCompare(a.listed))
+      .slice(0, 25)
+      .map((l) => ({
+        key: `${OR}${l.id}`, name: l.name, listing: l, sub: `${l.provider} · on OpenRouter since ${l.listed}`,
+        note: `No benchmark data yet · ${l.price === null ? "price unknown" : `API ${price(l.price)}`}`,
+      }));
+  }, [trimmed, listed, onlyFits, data.hf, byId]);
+
   const localShown = local.filter((o) => fits(o.model));
   const hubShown = fromHub.filter((o) => fits(o.model));
-  const options = [...localShown.slice(0, shown), ...hubShown];
+  const localCount = Math.min(shown, localShown.length);
+  const options = [...localShown.slice(0, shown), ...unbenchmarked, ...hubShown];
   const searchingHub = trimmed.length >= 2 && hub.query !== trimmed;
 
   const replacing = request.mode === "replace" ? columns[request.index] : undefined;
@@ -104,10 +123,10 @@ export function PickerDialog({ request, data, byId, catalog, setup, columns, onP
     const score = o.model?.overall;
     const delta = main && score && o.key !== keys[0] ? score.g - main.g : null;
     return (
-      <li key={`${o.hub ? "hub" : "m"}:${o.key}`} id={`pick-${i}`} role="option" aria-selected={i === active} aria-disabled={taken(o.key) || full}
+      <li key={`${o.hub ? "hub" : o.listing ? "or" : "m"}:${o.key}`} id={`pick-${i}`} role="option" aria-selected={i === active} aria-disabled={taken(o.key) || full}
         className={[i === active && "active", (taken(o.key) || full) && "taken"].filter(Boolean).join(" ") || undefined}
         onMouseEnter={() => setActive(i)} onClick={() => pick(o)}>
-        <span className="p-avatar"><Logo icon={o.hub ? undefined : o.model?.icon} author={o.hub?.id.split("/")[0]} name={o.sub} /></span>
+        <span className="p-avatar"><Logo icon={o.hub ? undefined : o.model?.icon} author={o.hub?.id.split("/")[0] ?? o.listing?.author} name={o.sub} /></span>
         <span className="p-model">
           <span className="p-name">{o.name}</span>
           <span className="p-provider">{o.sub}{o.model?.open_weights && !o.hub ? " · open weights" : ""}</span>
@@ -116,7 +135,7 @@ export function PickerDialog({ request, data, byId, catalog, setup, columns, onP
           {score ? <><strong>{score.g.toFixed(1)}</strong><span className="pm"> ±{score.pm}</span></> : <span className="none">no score</span>}
           {delta !== null && <span className={`delta ${delta >= 0 ? "up" : "down"}`}>{delta >= 0 ? "+" : "−"}{Math.abs(delta).toFixed(1)}</span>}
         </span>
-        <span className={`p-run${o.hub && !o.model ? " none" : ""}`}>
+        <span className={`p-run${(o.hub || o.listing) && !o.model ? " none" : ""}`}>
           {o.note ?? (row ? runLabel(row, setup) : "")}
         </span>
         <span className={`p-action${taken(o.key) ? " done" : ""}`}>{action(o)}</span>
@@ -171,6 +190,14 @@ export function PickerDialog({ request, data, byId, catalog, setup, columns, onP
           )}
           {localShown.length === 0 && !trimmed && <li className="empty" role="presentation">No benchmarked model runs on your setup.</li>}
 
+          {trimmed.length >= 2 && !onlyFits && (listed === null || unbenchmarked.length > 0) && (
+            <li className="list-head" role="presentation">
+              New on OpenRouter, not benchmarked yet {listed && <span className="pm">{unbenchmarked.length}</span>}
+            </li>
+          )}
+          {trimmed.length >= 2 && !onlyFits && listed === null && <li className="empty" role="presentation">Checking OpenRouter…</li>}
+          {unbenchmarked.map((o, i) => line(o, localCount + i))}
+
           <li className="list-head" role="presentation">
             On Hugging Face {trimmed.length >= 2 && !searchingHub && <span className="pm">{hubShown.length}</span>}
           </li>
@@ -182,7 +209,7 @@ export function PickerDialog({ request, data, byId, catalog, setup, columns, onP
             <li className="empty" role="presentation">Couldn't reach Hugging Face ({hub.error}).</li>
           ) : hubShown.length === 0 ? (
             <li className="empty" role="presentation">Nothing else on Hugging Face matches “{trimmed}”.</li>
-          ) : hubShown.map((o, i) => line(o, Math.min(shown, localShown.length) + i))}
+          ) : hubShown.map((o, i) => line(o, localCount + unbenchmarked.length + i))}
         </ul>
 
         <footer className="picker-foot">

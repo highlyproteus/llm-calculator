@@ -14,8 +14,8 @@ export const DEFAULT_MODELS = ["claude-opus-4-5", "qwen3-8-27b", "gemma-4-31b", 
 
 const positive = (v: string | null) => (v !== null && Number(v) > 0 ? Number(v) : null);
 
-// A column key: a whatmodel model id, or a Hugging Face repo id behind "hf:".
-const validKey = (key: string, known: Set<string>) => known.has(key) || /^hf:[\w.-]+\/[\w.-]+$/.test(key);
+// A column key: a whatmodel model id, a Hugging Face repo id behind "hf:", or an OpenRouter model id behind "or:".
+const validKey = (key: string, known: Set<string>) => known.has(key) || /^(hf|or):[\w.-]+\/[\w.-]+$/.test(key);
 
 export function parseState(search: string, known: Set<string>): State {
   const q = new URLSearchParams(search);

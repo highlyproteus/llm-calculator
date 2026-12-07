@@ -1,12 +1,14 @@
-// A column of the comparison is a benchmarked model, or a Hugging Face repo (an unsloth GGUF, a fine-tune…)
-// that stands in for the model it was made from, plus whatever results the repo itself publishes.
+// A column of the comparison is a benchmarked model, a Hugging Face repo (an unsloth GGUF, a fine-tune…)
+// that stands in for the model it was made from, plus whatever results the repo itself publishes, or a model
+// listed on OpenRouter that nobody has benchmarked yet.
 import { baseModels, modelFor, type HubModel } from "./hf.ts";
+import { listedModel, OR, type Listing } from "./openrouter.ts";
 import type { IndexData, ModelInfo } from "./types.ts";
 
 export const HF = "hf:";
 
 export type Column = {
-  key: string; // as in the URL: a model id, or "hf:<org>/<repo>"
+  key: string; // as in the URL: a model id, "hf:<org>/<repo>", or "or:<author>/<slug>"
   name: string;
   provider: string;
   model?: ModelInfo; // whose scores, results, price and downloads the column shows
@@ -14,9 +16,22 @@ export type Column = {
   madeFrom?: boolean; // the repo is a download or derivative of `model`, not the model's own repo
   icon?: string; // the maker's logo for a benchmarked model (ModelInfo.icon)
   author?: string; // the Hugging Face publisher of a repo column, whose avatar stands in for a logo
+  listing?: Listing; // an OpenRouter model whatmodel doesn't have: price and context only, no benchmarks
 };
 
-export function columnFor(key: string, data: IndexData, byId: ReadonlyMap<string, ModelInfo>, hub: ReadonlyMap<string, HubModel | null>): Column {
+export function columnFor(
+  key: string, data: IndexData, byId: ReadonlyMap<string, ModelInfo>, hub: ReadonlyMap<string, HubModel | null>,
+  listed: ReadonlyMap<string, Listing> | null,
+): Column {
+  if (key.startsWith(OR)) {
+    const id = key.slice(OR.length);
+    const listing = listed?.get(id);
+    // Once whatmodel benchmarks it, the same link shows the benchmarks.
+    const model = listing && byId.get(listedModel(listing, data.hf, byId) ?? "");
+    if (model) return { key, name: model.name, provider: model.provider, model, repo: model.repo, icon: model.icon };
+    const [author, slug] = id.split("/");
+    return { key, name: listing?.name ?? slug, provider: listing?.provider ?? author, author: listing?.author, listing };
+  }
   if (!key.startsWith(HF)) {
     const model = byId.get(key)!;
     return { key, name: model.name, provider: model.provider, model, repo: model.repo, icon: model.icon };

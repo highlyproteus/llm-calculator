@@ -3,6 +3,7 @@ import { MAX_MODELS } from "./compare.ts";
 import { hasSetup, placements } from "./calculator.ts";
 import { columnFor, columnRepos, HF } from "./columns.ts";
 import { evalRows, fetchHubModel, type HubModel } from "./hf.ts";
+import { fetchListings, OR, type Listing } from "./openrouter.ts";
 import { parseState, stateQuery, type State } from "./url.ts";
 import type { BenchInfo, IndexData, ModelInfo, ResultRow } from "./types.ts";
 import { PickerDialog, type PickerRequest } from "./components/PickerDialog.tsx";
@@ -34,7 +35,20 @@ function Workspace({ data }: { data: IndexData }) {
   // Hugging Face repos the columns need (to find a repo's base model, and the results repos publish), fetched once each.
   const [hub, setHub] = useState<ReadonlyMap<string, HubModel | null>>(new Map());
   const askedHub = useRef(new Set<string>());
-  const columns = useMemo(() => state.models.map((key) => columnFor(key, data, byId, hub)), [state.models, data, byId, hub]);
+  const [picker, setPicker] = useState<PickerRequest | null>(null);
+
+  // OpenRouter's model list, for models too new to be benchmarked: fetched the first time the model list opens,
+  // or straight away when the link already names one. null until it arrives; empty when it can't be reached.
+  const [listed, setListed] = useState<ReadonlyMap<string, Listing> | null>(null);
+  const askedListed = useRef(false);
+  const wantsListed = picker !== null || state.models.some((k) => k.startsWith(OR));
+  useEffect(() => {
+    if (!wantsListed || askedListed.current) return;
+    askedListed.current = true;
+    fetchListings().then((all) => setListed(new Map(all.map((l) => [l.id, l]))), () => setListed(new Map()));
+  }, [wantsListed]);
+
+  const columns = useMemo(() => state.models.map((key) => columnFor(key, data, byId, hub, listed)), [state.models, data, byId, hub, listed]);
   useEffect(() => {
     const repos = columns.flatMap((c) => [...(c.key.startsWith(HF) ? [c.key.slice(HF.length)] : []), ...columnRepos(c)]);
     for (const repo of repos) {
@@ -63,14 +77,13 @@ function Workspace({ data }: { data: IndexData }) {
     ...columnRepos(c).flatMap((repo) => published.get(repo)?.rows ?? []),
   ]), [columns, results, published]);
   const hubBenches = useMemo(() => [...new Map([...published.values()].flatMap((p) => p.benches.map((b): [string, BenchInfo] => [b.id, b]))).values()], [published]);
-  const loading = columns.filter((c) => (c.model && !results.has(c.model.id))
+  const loading = columns.filter((c) => (c.model && !results.has(c.model.id)) || (c.key.startsWith(OR) && listed === null)
     || (c.key.startsWith(HF) && !hub.has(c.key.slice(HF.length))) || columnRepos(c).some((r) => !hub.has(r))).map((c) => c.name);
 
   const models = useMemo(() => [...new Map(columns.flatMap((c): [string, ModelInfo][] => (c.model ? [[c.model.id, c.model]] : []))).values()], [columns]);
   const placed = useMemo(() => placements(models, state.machine, state.budget), [models, state.machine, state.budget]);
   // How every model runs on the current setup, for the model list.
   const catalog = useMemo(() => placements(data.models, state.machine, state.budget), [data.models, state.machine, state.budget]);
-  const [picker, setPicker] = useState<PickerRequest | null>(null);
 
   const add = (key: string) => {
     if (state.models.includes(key) || state.models.length >= MAX_MODELS) return;
@@ -119,7 +132,7 @@ function Workspace({ data }: { data: IndexData }) {
       {picker && (
         <PickerDialog
           request={picker} data={data} byId={byId} catalog={catalog} setup={hasSetup(state.machine, state.budget)}
-          columns={columns}
+          columns={columns} listed={listed}
           onPick={(key) => {
             if (picker.mode === "replace") {
               replace(picker.index, key);
@@ -139,7 +152,8 @@ function Workspace({ data }: { data: IndexData }) {
         </p>
         <p>
           Rows under "Published on Hugging Face" come live from each repo's eval results on the Hugging Face Hub, shown as published.
-          Missing a model or a result? <a href={`${data.upstream.repo}/blob/main/CONTRIBUTING.md`}>Add it to whatmodel</a> and it shows up here on the next data refresh.{" "}
+          Missing a model or a result? <a href={`${data.upstream.repo}/blob/main/CONTRIBUTING.md`}>Add it to whatmodel</a> and it shows up here on the next data refresh.
+          Until then, models too new to be benchmarked are listed with their price from <a href="https://openrouter.ai/models">OpenRouter</a>'s live model list.{" "}
           <a href="/data/DATA-LICENSE.md">Licence details</a> · <a href="/data/LICENSE-whatmodel.txt">whatmodel code licence (MIT)</a>.
           Logos are trademarks of their owners, shown only to identify each model's maker or publisher.
         </p>

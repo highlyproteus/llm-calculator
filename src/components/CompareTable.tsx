@@ -109,8 +109,9 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
     : c.model ? <span className="none" title="Not enough comparable results for a score">no score</span> : noModel;
 
   const models = columns.map((c) => c.model);
+  const listings = columns.map((c) => (c.model ? undefined : c.listing)); // price and context for a model without benchmarks
   const overall = models.map((m) => m?.overall);
-  const prices = models.map((m) => (m ? priceOf(m.api) : null));
+  const prices = models.map((m, i) => (m ? priceOf(m.api) : listings[i]?.price ?? null));
   const rows = models.map((m) => (m ? placed.get(m.id) : undefined));
   const memory = rows.map((r) => r?.need_gb ?? null);
 
@@ -168,6 +169,11 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
                       {c.repo && <> <a href={`https://huggingface.co/${c.repo}`} target="_blank" rel="noreferrer">↗</a></>}
                     </span>
                   )}
+                  {c.listing && !c.model && (
+                    <span className="col-from">
+                      No benchmark data yet <a href={`https://openrouter.ai/${c.listing.id}`} target="_blank" rel="noreferrer" title="Listed on OpenRouter">↗</a>
+                    </span>
+                  )}
                   <span className="col-actions">
                     {i > 0 && <button type="button" className="link" onClick={() => onMakeMain(c.key)}>Make main</button>}
                     <button type="button" className="link quiet" onClick={() => onRemove(c.key)} aria-label={`Remove ${c.name}`}>Remove</button>
@@ -221,21 +227,28 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
 
             {(shown === null || shown === "cost") && <>
               <tr className="divider"><th scope="rowgroup" colSpan={n + 1 + (canAdd ? 1 : 0)}><span>Cost and hardware</span></th></tr>
-              {fact("API price", models.map((m, i) => (!m ? noModel : prices[i] === null
-                ? <span className="none">{m.api ? "price unknown" : "no API"}</span>
-                : <>{price(prices[i])}<span className="sub">${m.api!.price_in} in · ${m.api!.price_out} out</span></>)), best(prices, true),
+              {fact("API price", models.map((m, i) => {
+                const from = m?.api ?? listings[i];
+                return !from ? noModel : prices[i] === null
+                  ? <span className="none">{m && !m.api ? "no API" : "price unknown"}</span>
+                  : <>{price(prices[i])}<span className="sub">${from.price_in} in · ${from.price_out} out{m ? "" : " · OpenRouter"}</span></>;
+              }), best(prices, true),
                 "USD per million tokens, blended 3 input : 1 output, at the listed provider's base rate")}
               {fact(setup ? "On your setup" : "How to run it", rows.map((r) => (r
                 ? <span className={setup && !runsHere(r) ? "none" : undefined}>{runLabel(r, setup)}</span>
                 : noModel)))}
               {fact("Memory needed", memory.map((gb, i) => (!models[i] ? noModel : gb === null ? <span className="none">no download</span> : `${gb} GB`)), best(memory, true),
                 "Memory the smallest download needs, with an 8k-token conversation")}
-              {fact("Weights", models.map((m) => (!m ? noModel : m.open_weights ? `Open${m.license ? ` · ${m.license}` : ""}` : "Closed")))}
+              {fact("Weights", models.map((m, i) => (m ? (m.open_weights ? `Open${m.license ? ` · ${m.license}` : ""}` : "Closed")
+                : listings[i] ? (listings[i].open ? "Open" : "Closed") : noModel)))}
               {fact("Parameters", models.map((m) => (!m ? noModel : m.params_b
                 ? `${m.params_b}B${m.active_b && m.active_b < m.params_b ? ` (${m.active_b}B active)` : ""}`
                 : <span className="none">undisclosed</span>)))}
-              {fact("Context window", models.map((m) => (m?.context_k ? contextLabel(m.context_k) : "–")))}
-              {fact("Released", models.map((m) => m?.released ?? "–"))}
+              {fact("Context window", models.map((m, i) => {
+                const k = m?.context_k ?? listings[i]?.context_k;
+                return k ? contextLabel(k) : "–";
+              }))}
+              {fact("Released", models.map((m, i) => m?.released ?? listings[i]?.listed.slice(0, 7) ?? "–"))}
             </>}
           </tbody>
         </table>
