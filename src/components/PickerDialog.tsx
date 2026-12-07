@@ -5,6 +5,7 @@ import { runLabel, runsHere } from "../calculator.ts";
 import { keyForRepo, type Column } from "../columns.ts";
 import { baseModels, modelFor, searchHub, type HubModel } from "../hf.ts";
 import type { IndexData, ModelInfo } from "../types.ts";
+import { Logo } from "./Logo.tsx";
 
 // Adding a column, or changing what one shows.
 export type PickerRequest = { mode: "add" } | { mode: "replace"; index: number };
@@ -25,9 +26,6 @@ type Option = { key: string; name: string; sub: string; model?: ModelInfo; hub?:
 
 const PAGE = 50;
 const compact = new Intl.NumberFormat("en", { notation: "compact" });
-
-// A steady colour per publisher for its initial in the list.
-const hue = (publisher: string) => [...publisher].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
 
 export function PickerDialog({ request, data, byId, catalog, setup, columns, onPick, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -109,7 +107,7 @@ export function PickerDialog({ request, data, byId, catalog, setup, columns, onP
       <li key={`${o.hub ? "hub" : "m"}:${o.key}`} id={`pick-${i}`} role="option" aria-selected={i === active} aria-disabled={taken(o.key) || full}
         className={[i === active && "active", (taken(o.key) || full) && "taken"].filter(Boolean).join(" ") || undefined}
         onMouseEnter={() => setActive(i)} onClick={() => pick(o)}>
-        <span className="p-avatar" aria-hidden="true" style={{ background: `hsl(${hue(o.sub.split(" · ")[0])} 52% 46%)` }}>{o.sub.charAt(0).toUpperCase()}</span>
+        <span className="p-avatar"><Logo icon={o.hub ? undefined : o.model?.icon} author={o.hub?.id.split("/")[0]} name={o.sub} /></span>
         <span className="p-model">
           <span className="p-name">{o.name}</span>
           <span className="p-provider">{o.sub}{o.model?.open_weights && !o.hub ? " · open weights" : ""}</span>

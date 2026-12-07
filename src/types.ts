@@ -11,6 +11,7 @@ export type ModelInfo = Pick<
   | "params_b" | "active_b" | "context_k" | "kv" | "access" | "api" | "local"
 > & {
   repo?: string; // the model's own Hugging Face repo ("Qwen/Qwen3.8-27B"), for results published there
+  icon?: string; // the maker's logo, under /data/icons/ without the extension ("providers/gemini")
   overall?: Score;
   areas: Record<string, Score>;
   results: number; // valid benchmark results in the per-model file

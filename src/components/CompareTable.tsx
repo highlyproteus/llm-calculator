@@ -5,6 +5,7 @@ import type { Row } from "../../vendor/whatmodel/lib/fit.ts";
 import { MAX_MODELS, best, deltaShown, formatDelta, formatScore, groups, higherIsBetter, tally, type BenchRow } from "../compare.ts";
 import { hasSetup, runLabel, runsHere, setupSummary } from "../calculator.ts";
 import { HF, type Column } from "../columns.ts";
+import { Logo } from "./Logo.tsx";
 import { Settings } from "./Settings.tsx";
 import type { State } from "../url.ts";
 import type { AreaInfo, BenchInfo, IndexData, ModelInfo, ResultRow, Score } from "../types.ts";
@@ -156,6 +157,7 @@ export function CompareTable({ data, columns, perColumn, hubBenches, loading, pl
                 <th scope="col" key={c.key} className={i === 0 ? "model-col main-col" : "model-col"}>
                   <span className="role">{i === 0 ? "★ Main model" : "Compared"}</span>
                   <button type="button" className="col-change" onClick={() => onChange(i)} title={`Change ${c.name} to another model`}>
+                    <Logo icon={c.icon} author={c.author} name={c.provider} />
                     <span className="col-name">{c.name}</span>
                     <span className="col-provider">{c.provider}{c.key.startsWith(HF) ? " · Hugging Face" : ""}</span>
                     <span className="change-hint">Change ▾</span>

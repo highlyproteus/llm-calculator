@@ -97,3 +97,20 @@ export async function fetchHubModel(repo: string): Promise<HubModel | null> {
     return null;
   }
 }
+
+// A publisher's avatar on the Hub (an organisation, else a user); null when it has none. Asked once per publisher.
+const avatars = new Map<string, Promise<string | null>>();
+export function hubAvatar(author: string): Promise<string | null> {
+  let found = avatars.get(author);
+  if (!found) {
+    found = (async () => {
+      for (const kind of ["organizations", "users"]) {
+        const r = await fetch(`${HUB}/api/${kind}/${author}/avatar`);
+        if (r.ok) return ((await r.json()) as { avatarUrl?: string }).avatarUrl ?? null;
+      }
+      return null;
+    })().catch(() => null);
+    avatars.set(author, found);
+  }
+  return found;
+}

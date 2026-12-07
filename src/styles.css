@@ -25,8 +25,9 @@
   -webkit-text-size-adjust: 100%;
 }
 
+/* Dark when the system is, unless a theme is chosen (the last block of this file). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #0f1115;
     --panel: #181b21;
     --fg: #e8eaef;
@@ -247,7 +248,6 @@ input.picker-search {
   font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 12px 18px 6px; border-bottom: 0;
 }
 .picker-list li.list-more { display: block; cursor: default; text-align: center; }
-.p-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 0.9rem; }
 .p-model { min-width: 0; }
 .p-name { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .p-provider { display: block; color: var(--muted); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -369,4 +369,79 @@ dialog.sheet {
   button.toggle { padding: 10px 6px; column-gap: 4px; }
   .model-col:not(.main-col) .role { display: none; }
   tr.divider th span { left: 9px; }
+}
+
+/* Maker logos: on a white tile, since many marks are dark on transparent. */
+.maker { display: block; flex: none; width: 34px; height: 34px; border-radius: 9px; background: #fff; object-fit: contain; border: 1px solid var(--border); }
+.maker.initial { display: grid; place-items: center; border: 0; color: #fff; font-weight: 700; font-size: 0.9rem; }
+.p-avatar { display: block; width: 34px; height: 34px; border-radius: 0; }
+.col-change .maker { width: 28px; height: 28px; border-radius: 8px; margin-bottom: 6px; }
+.col-change .maker.initial { font-size: 0.8rem; }
+
+/* Theme menu */
+.theme-menu { position: relative; }
+.theme-menu summary { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; border: 1px solid var(--border); background: var(--panel); border-radius: 9px; padding: 6px 12px; font-weight: 500; cursor: pointer; list-style: none; user-select: none; }
+.theme-menu summary::-webkit-details-marker { display: none; }
+.theme-menu summary:hover, .theme-menu[open] summary { background: var(--bg); }
+.theme-list {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; display: grid; min-width: 180px; padding: 6px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 16px 40px rgb(0 0 0 / 0.25);
+}
+.theme-list button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; text-align: left; }
+.theme-list button:hover { background: var(--bg); }
+.theme-list button[aria-checked="true"] { background: var(--accent-soft); font-weight: 600; }
+.theme-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border); background: linear-gradient(135deg, var(--bg) 50%, var(--accent) 50%); }
+.theme-dot.system { background: linear-gradient(135deg, #f6f6f4 50%, #0f1115 50%); }
+@media (max-width: 700px) { .theme-menu summary { min-height: 42px; } }
+
+/* Themes. Each sets every colour, so a swatch in the menu can show a theme the page isn't using. */
+[data-theme="paper"] {
+  color-scheme: light;
+  --bg: #f6f6f4; --panel: #ffffff; --fg: #16181d; --muted: #666c77; --border: #e3e4e8; --track: #ececf0;
+  --accent: #2f62d8; --accent-fg: #ffffff; --accent-soft: #eaf0fd; --win: #e3f6e8; --win-fg: #136130;
+  --up: #1d7a3a; --down: #b3261e; --warn: #8a5a00; --warn-soft: #fff1d6;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px -12px rgb(16 24 40 / 0.12);
+}
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --bg: #0f1115; --panel: #181b21; --fg: #e8eaef; --muted: #949aa6; --border: #2a2e37; --track: #2a2e37;
+  --accent: #7ea8ff; --accent-fg: #0b1220; --accent-soft: #1c2740; --win: #143521; --win-fg: #9fe3b4;
+  --up: #6fd38f; --down: #ff8a80; --warn: #ffcf75; --warn-soft: #3a2e14;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+}
+[data-theme="terminal"] {
+  color-scheme: dark;
+  --bg: #040805; --panel: #091209; --fg: #b9f6b3; --muted: #63a067; --border: #1b3a1f; --track: #15301a;
+  --accent: #3dff70; --accent-fg: #021405; --accent-soft: #0e2a14; --win: #33290a; --win-fg: #ffd75e;
+  --up: #3dff70; --down: #ff6b6b; --warn: #ffd75e; --warn-soft: #33290a;
+  --shadow: 0 0 0 1px rgb(61 255 112 / 0.06), 0 12px 32px -16px rgb(0 0 0 / 0.8);
+}
+:root[data-theme="terminal"] { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14px; }
+[data-theme="synthwave"] {
+  color-scheme: dark;
+  --bg: #170d2e; --panel: #22133f; --fg: #f5eaff; --muted: #ab95d8; --border: #3c2572; --track: #3c2572;
+  --accent: #ff5fd2; --accent-fg: #1f0533; --accent-soft: #3b1a5f; --win: #0d3c49; --win-fg: #6ff3ff;
+  --up: #6ff3ff; --down: #ff7a90; --warn: #ffd36e; --warn-soft: #40300f;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -16px rgb(255 95 210 / 0.25);
+}
+[data-theme="sunset"] {
+  color-scheme: light;
+  --bg: #fbf3e4; --panel: #fffaf0; --fg: #3a2f28; --muted: #85705f; --border: #ecdcc2; --track: #f1e4cc;
+  --accent: #d2491a; --accent-fg: #ffffff; --accent-soft: #fbe5d6; --win: #e8efc6; --win-fg: #4c6600;
+  --up: #557300; --down: #c2302b; --warn: #8a5a00; --warn-soft: #ffeecb;
+  --shadow: 0 1px 2px rgb(90 50 20 / 0.05), 0 8px 24px -12px rgb(90 50 20 / 0.18);
+}
+[data-theme="ocean"] {
+  color-scheme: dark;
+  --bg: #06171f; --panel: #0b2430; --fg: #e1f5fa; --muted: #82adbb; --border: #173f4e; --track: #173f4e;
+  --accent: #40d3cb; --accent-fg: #04202a; --accent-soft: #0f3943; --win: #2b3a12; --win-fg: #d4f08a;
+  --up: #8fe6a8; --down: #ff8f85; --warn: #ffd27a; --warn-soft: #3a3012;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+}
+[data-theme="sakura"] {
+  color-scheme: light;
+  --bg: #fdf3f6; --panel: #ffffff; --fg: #3b2530; --muted: #8a6b78; --border: #f3d9e2; --track: #f8e6ec;
+  --accent: #d6336c; --accent-fg: #ffffff; --accent-soft: #fde4ec; --win: #e2f4e6; --win-fg: #1c6a38;
+  --up: #1c7a3c; --down: #b4233a; --warn: #8a5a00; --warn-soft: #fff1d6;
+  --shadow: 0 1px 2px rgb(120 40 70 / 0.05), 0 8px 24px -12px rgb(120 40 70 / 0.18);
 }

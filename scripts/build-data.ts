@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { boardData } from "../vendor/whatmodel/lib/board-data.ts";
 import { benchmarks, results, updated } from "../vendor/whatmodel/lib/data.ts";
+import { modelIcon } from "../vendor/whatmodel/lib/icons.ts";
 import { sourceId, sourceOf } from "../vendor/whatmodel/lib/sources.ts";
 import type { Model, Scored } from "../vendor/whatmodel/lib/types.ts";
 import type { AreaInfo, BenchInfo, IndexData, ModelInfo, ResultRow, Score, SourceInfo } from "../src/types.ts";
@@ -58,7 +59,7 @@ const trimModel = (m: Model): ModelInfo => {
   const info: ModelInfo = {
     id: m.id, name: m.name, provider: m.provider, open_weights: m.open_weights, repo: hfRepo(m.model_repo),
     released: m.released, availability: m.availability, license: m.license, params_b: m.params_b,
-    active_b: m.active_b, context_k: m.context_k, kv: m.kv, access: m.access,
+    active_b: m.active_b, context_k: m.context_k, kv: m.kv, access: m.access, icon: modelIcon(m),
     overall: score(overall.get(m.id)),
     areas: Object.fromEntries(areaScores.flatMap((a) => { const s = score(a.scores.get(m.id)); return s ? [[a.id, s]] : []; })),
     results: byModel.get(m.id)?.length ?? 0,
@@ -118,6 +119,11 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(new URL("results/", out), { recursive: true });
 writeFileSync(new URL("index.json", out), JSON.stringify(index));
 for (const [id, rows] of byModel) writeFileSync(new URL(`results/${id}.json`, out), JSON.stringify(rows));
+// Maker logos the models use (whatmodel's icons/providers/, trademarks of their owners: DATA-LICENSE.md).
+mkdirSync(new URL("icons/providers/", out), { recursive: true });
+for (const icon of new Set(index.models.flatMap((m) => (m.icon ? [m.icon] : [])))) {
+  copyFileSync(new URL(`vendor/whatmodel/icons/${icon}.png`, root), new URL(`icons/${icon}.png`, out));
+}
 // The licence notices travel with the data and the bundled whatmodel code (DATA-LICENSE.md).
 copyFileSync(new URL("DATA-LICENSE.md", root), new URL("DATA-LICENSE.md", out));
 copyFileSync(new URL("vendor/whatmodel/LICENSE", root), new URL("LICENSE-whatmodel.txt", out));

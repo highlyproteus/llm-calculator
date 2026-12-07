@@ -7,6 +7,7 @@ import { parseState, stateQuery, type State } from "./url.ts";
 import type { BenchInfo, IndexData, ModelInfo, ResultRow } from "./types.ts";
 import { PickerDialog, type PickerRequest } from "./components/PickerDialog.tsx";
 import { CompareTable } from "./components/CompareTable.tsx";
+import { ThemeMenu } from "./components/ThemeMenu.tsx";
 
 export function App() {
   const [data, setData] = useState<IndexData | null>(null);
@@ -94,6 +95,7 @@ function Workspace({ data }: { data: IndexData }) {
         <div className="appbar-in">
           <a className="brand" href="/"><span className="logo" aria-hidden="true">=</span>LLM Calculator</a>
           <span className="appbar-meta">Data updated {data.updated.slice(0, 10)}</span>
+          <ThemeMenu />
           <button type="button" className="ghost" onClick={share} title="Copy a link to this exact comparison">
             {copied ? "✓ Link copied" : "Share"}
           </button>
@@ -139,6 +141,7 @@ function Workspace({ data }: { data: IndexData }) {
           Rows under "Published on Hugging Face" come live from each repo's eval results on the Hugging Face Hub, shown as published.
           Missing a model or a result? <a href={`${data.upstream.repo}/blob/main/CONTRIBUTING.md`}>Add it to whatmodel</a> and it shows up here on the next data refresh.{" "}
           <a href="/data/DATA-LICENSE.md">Licence details</a> · <a href="/data/LICENSE-whatmodel.txt">whatmodel code licence (MIT)</a>.
+          Logos are trademarks of their owners, shown only to identify each model's maker or publisher.
         </p>
       </footer>
     </>
