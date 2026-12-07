@@ -27,8 +27,9 @@ jobs:
       - if: steps.pin.outputs.changed == 'true'
         run: npm ci && npm test && npm run typecheck && npm run build
       - if: steps.pin.outputs.changed == 'true'
+        # Committed as the repo owner: on Vercel's Hobby plan a private repo only deploys its owner's commits.
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git config user.name "HighlyProteus"
+          git config user.email "317390505+highlyproteus@users.noreply.github.com"
           git commit -m "Update whatmodel data to $(git -C vendor/whatmodel rev-parse --short HEAD)" -- vendor/whatmodel
           git push
