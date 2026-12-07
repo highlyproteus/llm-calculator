@@ -7,8 +7,12 @@
 //   /api/hub?op=avatar&author=<a>   a publisher's avatar image (organisation, else user)
 
 const HUB = "https://huggingface.co";
-const NAME = /^[\w.-]{1,96}$/;
-const REPO = /^[\w.-]{1,96}\/[\w.-]{1,96}$/;
+const AVATARS = "cdn-avatars.huggingface.co";
+// A name starts with a letter or digit, so "." and ".." can't walk to other Hub paths.
+const NAME = /^[A-Za-z0-9][\w.-]{0,95}$/;
+const REPO = /^[A-Za-z0-9][\w.-]{0,95}\/[A-Za-z0-9][\w.-]{0,95}$/;
+// Raster images only: an SVG served from this origin could carry script.
+const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"]);
 
 const cached = (body: BodyInit | null, status: number, seconds: number, type = "application/json") =>
   new Response(body, {
@@ -18,6 +22,9 @@ const cached = (body: BodyInit | null, status: number, seconds: number, type = "
 
 const expand = (fields: string[]) => fields.map((f) => `expand[]=${f}`).join("&");
 
+// Every request goes exactly where it was sent: a redirect is a failure, never followed to another host.
+const get = (url: string | URL) => fetch(url, { redirect: "error" }).catch(() => new Response(null, { status: 502 }));
+
 export async function GET(request: Request): Promise<Response> {
   const q = new URL(request.url).searchParams;
   const op = q.get("op");
@@ -25,14 +32,14 @@ export async function GET(request: Request): Promise<Response> {
   if (op === "search") {
     const text = q.get("q")?.trim() ?? "";
     if (text.length < 2 || text.length > 100) return cached(JSON.stringify({ error: "bad query" }), 400, 60);
-    const r = await fetch(`${HUB}/api/models?${new URLSearchParams({ search: text, sort: "downloads", limit: "25" })}&${expand(["downloads", "likes", "pipeline_tag", "tags"])}`);
+    const r = await get(`${HUB}/api/models?${new URLSearchParams({ search: text, sort: "downloads", limit: "25" })}&${expand(["downloads", "likes", "pipeline_tag", "tags"])}`);
     return cached(await r.text(), r.ok ? 200 : 502, r.ok ? 600 : 30);
   }
 
   if (op === "model") {
     const repo = q.get("repo") ?? "";
     if (!REPO.test(repo)) return cached(JSON.stringify({ error: "bad repo" }), 400, 60);
-    const r = await fetch(`${HUB}/api/models/${repo}?${expand(["author", "downloads", "likes", "pipeline_tag", "tags", "cardData", "evalResults"])}`);
+    const r = await get(`${HUB}/api/models/${repo}?${expand(["author", "downloads", "likes", "pipeline_tag", "tags", "cardData", "evalResults"])}`);
     return cached(r.ok ? await r.text() : JSON.stringify({ error: `hub ${r.status}` }), r.ok ? 200 : r.status === 404 ? 404 : 502, r.ok ? 3600 : 300);
   }
 
@@ -40,15 +47,15 @@ export async function GET(request: Request): Promise<Response> {
     const author = q.get("author") ?? "";
     if (!NAME.test(author)) return cached(null, 400, 60);
     for (const kind of ["organizations", "users"]) {
-      const r = await fetch(`${HUB}/api/${kind}/${author}/avatar`);
+      const r = await get(`${HUB}/api/${kind}/${author}/avatar`);
       if (!r.ok) continue;
-      const body: { avatarUrl?: string } = await r.json();
-      // Only images from the Hub's own avatar hosts.
-      const url = body.avatarUrl && new URL(body.avatarUrl, HUB);
-      if (!url || !/(^|\.)huggingface\.co$/.test(url.hostname)) break;
-      const img = await fetch(url);
-      const type = img.headers.get("Content-Type") ?? "";
-      if (!img.ok || !type.startsWith("image/")) break;
+      const body: { avatarUrl?: unknown } = await r.json();
+      // Only HTTPS images on the Hub's avatar CDN; a default or external avatar falls back to the initial.
+      const url = typeof body.avatarUrl === "string" && URL.canParse(body.avatarUrl) ? new URL(body.avatarUrl) : null;
+      if (!url || url.protocol !== "https:" || url.hostname !== AVATARS) break;
+      const img = await get(url);
+      const type = img.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() ?? "";
+      if (!img.ok || !IMAGE_TYPES.has(type)) break;
       return cached(await img.arrayBuffer(), 200, 86400 * 7, type);
     }
     return cached(null, 404, 86400);
